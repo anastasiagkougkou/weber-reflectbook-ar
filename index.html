@@ -16,44 +16,78 @@
   </head>
 
   <body>
-    <h1>ReflectBook AR</h1>
-    <p>Point your camera at the notebook symbol to reveal a reflection prompt.</p>
+    <main class="page">
+      <!-- Landing / explanation -->
+      <header class="hero">
+        <div class="hero-content">
+          <h1>ReflectBook AR</h1>
+          <p class="hero-tagline">
+            A gentle AR layer for your journaling notebook. Scan small symbols on the page to
+            unlock reflection prompts and small moments of calm.
+          </p>
 
-    <a-scene
-      mindar-image="imageTargetSrc: ./targets.mind"
-      color-space="sRGB"
-      renderer="colorManagement: true, physicallyCorrectLights: true"
-      vr-mode-ui="enabled: false"
-      device-orientation-permission-ui="enabled: true"
-    >
-      <!-- This entity appears when the camera sees your target image (targetIndex 0) -->
-      <a-entity mindar-image-target="targetIndex: 0">
-        <!-- Background card -->
-        <a-plane
-          position="0 0 0"
-          width="1.2"
-          height="0.6"
-          color="#ffffff"
-          material="opacity: 0.9"
-        ></a-plane>
+          <section class="hero-steps">
+            <h2 class="section-title">How it works</h2>
+            <ol class="steps-list">
+              <li>Open this page on your phone.</li>
+              <li>Allow camera access when asked.</li>
+              <li>Point your camera at a small symbol in your notebook.</li>
+            </ol>
+            <p class="hero-note">
+              Each symbol can reveal a different kind of support – a reflection question, a short
+              intro, or a calming micro-exercise.
+            </p>
+          </section>
+        </div>
+      </header>
 
-        <!-- Reflection text -->
-        <a-entity
-          position="0 0 0.01"
-          text="value: Take three slow breaths.\nWhat is one small thing you are grateful for right now?; align: center; width: 1.6; color: #222222"
-        ></a-entity>
+      <!-- AR section -->
+      <section class="ar-section" id="ar">
+        <h2 class="section-title">Start AR experience</h2>
+        <p class="section-body">
+          Hold your notebook so the symbol is clearly visible in the camera. When detected, a
+          reflection card will appear on top of the page.
+        </p>
 
-        <!-- Little floating ball so you see motion -->
-        <a-sphere
-          position="0 0.4 0.1"
-          radius="0.1"
-          color="#c38fff"
-          animation="property: position; to: 0 0.55 0.1; dir: alternate; dur: 1500; loop: true"
-        ></a-sphere>
-      </a-entity>
+        <div class="ar-wrapper">
+          <a-scene
+            mindar-image="imageTargetSrc: ./targets.mind"
+            color-space="sRGB"
+            renderer="colorManagement: true, physicallyCorrectLights: true"
+            vr-mode-ui="enabled: false"
+            device-orientation-permission-ui="enabled: true"
+          >
+            <!-- Content for the first symbol (targetIndex: 0) -->
+            <a-entity mindar-image-target="targetIndex: 0">
+              <!-- Background card -->
+              <a-plane
+                position="0 0 0"
+                width="1.2"
+                height="0.6"
+                color="#ffffff"
+                material="opacity: 0.9"
+              ></a-plane>
 
-      <!-- Camera (no WASD / look controls in AR) -->
-      <a-camera position="0 0 0"></a-camera>
-    </a-scene>
+              <!-- Reflection text -->
+              <a-entity
+                position="0 0 0.01"
+                text="value: Take three slow breaths.\nWhat is one small thing you are grateful for right now?; align: center; width: 1.6; color: #222222"
+              ></a-entity>
+
+              <!-- Floating sphere just to show something alive -->
+              <a-sphere
+                position="0 0.4 0.1"
+                radius="0.1"
+                color="#c38fff"
+                animation="property: position; to: 0 0.55 0.1; dir: alternate; dur: 1500; loop: true"
+              ></a-sphere>
+            </a-entity>
+
+            <!-- Camera -->
+            <a-camera position="0 0 0"></a-camera>
+          </a-scene>
+        </div>
+      </section>
+    </main>
   </body>
 </html>
