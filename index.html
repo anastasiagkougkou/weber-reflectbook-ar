@@ -8,6 +8,9 @@
     <!-- A-Frame -->
     <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
 
+    <!-- MindAR for A-Frame -->
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.2/dist/mindar-image-aframe.prod.js"></script>
+
     <!-- Our styles -->
     <link rel="stylesheet" href="/styles.css" />
   </head>
@@ -16,12 +19,41 @@
     <h1>ReflectBook AR</h1>
     <p>Point your camera at the notebook symbol to reveal a reflection prompt.</p>
 
-    <a-scene>
-      <a-sky color="#ECECEC"></a-sky>
-      <a-box position="0 1.5 -3" rotation="0 45 0" color="#4CC3D9"></a-box>
-      <a-plane position="0 0 -4" rotation="-90 0 0" width="4" height="4" color="#7BC8A4"></a-plane>
+    <a-scene
+      mindar-image="imageTargetSrc: ./targets.mind"
+      color-space="sRGB"
+      renderer="colorManagement: true, physicallyCorrectLights: true"
+      vr-mode-ui="enabled: false"
+      device-orientation-permission-ui="enabled: true"
+    >
+      <!-- This entity appears when the camera sees your target image (targetIndex 0) -->
+      <a-entity mindar-image-target="targetIndex: 0">
+        <!-- Background card -->
+        <a-plane
+          position="0 0 0"
+          width="1.2"
+          height="0.6"
+          color="#ffffff"
+          material="opacity: 0.9"
+        ></a-plane>
 
-      <a-entity position="0 1.6 0" camera look-controls wasd-controls></a-entity>
+        <!-- Reflection text -->
+        <a-entity
+          position="0 0 0.01"
+          text="value: Take three slow breaths.\nWhat is one small thing you are grateful for right now?; align: center; width: 1.6; color: #222222"
+        ></a-entity>
+
+        <!-- Little floating ball so you see motion -->
+        <a-sphere
+          position="0 0.4 0.1"
+          radius="0.1"
+          color="#c38fff"
+          animation="property: position; to: 0 0.55 0.1; dir: alternate; dur: 1500; loop: true"
+        ></a-sphere>
+      </a-entity>
+
+      <!-- Camera (no WASD / look controls in AR) -->
+      <a-camera position="0 0 0"></a-camera>
     </a-scene>
   </body>
 </html>
