@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ReflectBook AR</title>
+
+    <!-- A-Frame -->
+    <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+
+    <!-- Our styles -->
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+
+  <body>
+    <h1>ReflectBook AR</h1>
+    <p>Point your camera at the notebook symbol to reveal a reflection prompt.</p>
+
+    <a-scene>
+      <a-sky color="#ECECEC"></a-sky>
+      <a-box position="0 1.5 -3" rotation="0 45 0" color="#4CC3D9"></a-box>
+      <a-plane position="0 0 -4" rotation="-90 0 0" width="4" height="4" color="#7BC8A4"></a-plane>
+
+      <a-entity position="0 1.6 0" camera look-controls wasd-controls></a-entity>
+    </a-scene>
+  </body>
+</html>

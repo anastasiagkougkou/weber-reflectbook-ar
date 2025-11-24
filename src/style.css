@@ -1,0 +1,26 @@
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Avenir", "Helvetica",
+    "Arial", sans-serif;
+  background: #f7f1ff;
+  color: #2f2141;
+  text-align: center;
+}
+
+h1 {
+  margin-top: 16px;
+  font-size: 1.8rem;
+}
+
+p {
+  max-width: 600px;
+  margin: 0 auto 12px auto;
+  padding: 0 16px;
+  font-size: 0.95rem;
+}
+
+/* A-Frame scene takes most of the viewport height */
+a-scene {
+  width: 100vw;
+  height: 80vh;
+}
