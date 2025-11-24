@@ -17,77 +17,112 @@
 
   <body>
     <main class="page">
-      <!-- Landing / explanation -->
-      <header class="hero">
-        <div class="hero-content">
-          <h1>ReflectBook AR</h1>
-          <p class="hero-tagline">
-            A gentle AR layer for your journaling notebook. Scan small symbols on the page to
-            unlock reflection prompts and small moments of calm.
+      <!-- 1. Landing view (no camera) -->
+      <section id="landing-section" class="landing">
+        <h1>ReflectBook AR</h1>
+        <p class="tagline">
+          Turn small symbols in your notebook into gentle prompts for reflection, grounding, and
+          small moments of calm.
+        </p>
+
+        <section class="info-box">
+          <h2>How it works</h2>
+          <ol>
+            <li>Open this page on your phone.</li>
+            <li>Tap “Scan a notebook symbol”.</li>
+            <li>Point your camera at one of the printed symbols.</li>
+          </ol>
+          <p class="note">
+            Once a symbol is recognized, the camera view will close and your reflection card will
+            appear. You can then focus on writing without keeping the symbol in view.
           </p>
+        </section>
 
-          <section class="hero-steps">
-            <h2 class="section-title">How it works</h2>
-            <ol class="steps-list">
-              <li>Open this page on your phone.</li>
-              <li>Allow camera access when asked.</li>
-              <li>Point your camera at a small symbol in your notebook.</li>
-            </ol>
-            <p class="hero-note">
-              Each symbol can reveal a different kind of support – a reflection question, a short
-              intro, or a calming micro-exercise.
-            </p>
-          </section>
-        </div>
-      </header>
+        <button id="start-scan-btn" class="primary-btn">Scan a notebook symbol</button>
+      </section>
 
-      <!-- AR section -->
-      <section class="ar-section" id="ar">
-        <h2 class="section-title">Start AR experience</h2>
-        <p class="section-body">
-          Hold your notebook so the symbol is clearly visible in the camera. When detected, a
-          reflection card will appear on top of the page.
+      <!-- 2. Scan view (camera in a box) -->
+      <section id="scanner-section" class="scanner hidden">
+        <h2>Scan a symbol</h2>
+        <p class="scanner-text">
+          Point your camera at the small symbol in the corner of your notebook page.
         </p>
 
         <div class="ar-wrapper">
           <a-scene
+            embedded
             mindar-image="imageTargetSrc: ./targets.mind"
             color-space="sRGB"
             renderer="colorManagement: true, physicallyCorrectLights: true"
             vr-mode-ui="enabled: false"
             device-orientation-permission-ui="enabled: true"
           >
-            <!-- Content for the first symbol (targetIndex: 0) -->
-            <a-entity mindar-image-target="targetIndex: 0">
-              <!-- Background card -->
-              <a-plane
-                position="0 0 0"
-                width="1.2"
-                height="0.6"
-                color="#ffffff"
-                material="opacity: 0.9"
-              ></a-plane>
+            <!-- This entity is used only as a trigger (we listen for targetFound) -->
+            <a-entity id="marker0" mindar-image-target="targetIndex: 0"></a-entity>
 
-              <!-- Reflection text -->
-              <a-entity
-                position="0 0 0.01"
-                text="value: Take three slow breaths.\nWhat is one small thing you are grateful for right now?; align: center; width: 1.6; color: #222222"
-              ></a-entity>
-
-              <!-- Floating sphere just to show something alive -->
-              <a-sphere
-                position="0 0.4 0.1"
-                radius="0.1"
-                color="#c38fff"
-                animation="property: position; to: 0 0.55 0.1; dir: alternate; dur: 1500; loop: true"
-              ></a-sphere>
-            </a-entity>
-
-            <!-- Camera -->
             <a-camera position="0 0 0"></a-camera>
           </a-scene>
         </div>
+
+        <button id="cancel-scan-btn" class="secondary-btn">Back to start</button>
+      </section>
+
+      <!-- 3. Reflection view (no camera, just UI) -->
+      <section id="reflection-section" class="reflection hidden">
+        <h2>Your reflection prompt</h2>
+        <div class="card">
+          <p id="reflection-text">
+            Take three slow breaths. On the next line of your notebook, write one sentence that
+            starts with: “Right now, I feel…”
+          </p>
+        </div>
+
+        <div class="reflection-actions">
+          <!-- Later we can make this show a random prompt instead -->
+          <button id="scan-again-btn" class="secondary-btn">Scan another symbol</button>
+        </div>
       </section>
     </main>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        const landingSection = document.getElementById("landing-section");
+        const scannerSection = document.getElementById("scanner-section");
+        const reflectionSection = document.getElementById("reflection-section");
+
+        const startScanBtn = document.getElementById("start-scan-btn");
+        const cancelScanBtn = document.getElementById("cancel-scan-btn");
+        const scanAgainBtn = document.getElementById("scan-again-btn");
+
+        const marker0 = document.getElementById("marker0");
+
+        function showLanding() {
+          landingSection.classList.remove("hidden");
+          scannerSection.classList.add("hidden");
+          reflectionSection.classList.add("hidden");
+        }
+
+        function showScanner() {
+          landingSection.classList.add("hidden");
+          scannerSection.classList.remove("hidden");
+          reflectionSection.classList.add("hidden");
+        }
+
+        function showReflection() {
+          landingSection.classList.add("hidden");
+          scannerSection.classList.add("hidden");
+          reflectionSection.classList.remove("hidden");
+        }
+
+        startScanBtn.addEventListener("click", showScanner);
+        cancelScanBtn.addEventListener("click", showLanding);
+        scanAgainBtn.addEventListener("click", showScanner);
+
+        // When MindAR detects the image once, switch to reflection view
+        marker0.addEventListener("targetFound", () => {
+          showReflection();
+        });
+      });
+    </script>
   </body>
 </html>
