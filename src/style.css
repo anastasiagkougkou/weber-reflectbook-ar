@@ -19,7 +19,6 @@ p {
   font-size: 0.95rem;
 }
 
-/* A-Frame scene takes most of the viewport height */
 a-scene {
   width: 100vw;
   height: 80vh;
