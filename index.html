@@ -3,124 +3,59 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ReflectBook AR</title>
+    <title>ReflectBook AR – Overlay panel</title>
 
-    <!-- A-Frame -->
     <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
-
-    <!-- MindAR for A-Frame -->
     <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.2/dist/mindar-image-aframe.prod.js"></script>
 
-    <!-- Our styles -->
     <link rel="stylesheet" href="/styles.css" />
   </head>
 
   <body>
-    <main class="page">
-      <!-- 1. Landing view (no camera) -->
-      <section id="landing-section" class="landing">
-        <h1>ReflectBook AR</h1>
-        <p class="tagline">
-          Turn small symbols in your notebook into gentle prompts for reflection, grounding, and
-          small moments of calm.
-        </p>
+    <div class="overlay-header">
+      <h1>ReflectBook AR</h1>
+      <p class="mini-text">Point the camera at the symbol. When it locks, a prompt appears.</p>
+    </div>
 
-        <section class="info-box">
-          <h2>How it works</h2>
-          <ol>
-            <li>Open this page on your phone.</li>
-            <li>Tap “Scan a notebook symbol”.</li>
-            <li>Point your camera at one of the printed symbols.</li>
-          </ol>
-          <p class="note">
-            Once a symbol is recognized, the camera view will close and your reflection card will
-            appear. You can then focus on writing without keeping the symbol in view.
-          </p>
-        </section>
+    <a-scene
+      mindar-image="imageTargetSrc: ./targets.mind; uiScanning: false; uiLoading: false"
+      color-space="sRGB"
+      renderer="colorManagement: true, physicallyCorrectLights: true"
+      vr-mode-ui="enabled: false"
+      device-orientation-permission-ui="enabled: true"
+    >
+      <a-entity id="marker0" mindar-image-target="targetIndex: 0">
+        <a-sphere
+          position="0 0.2 0"
+          radius="0.08"
+          color="#ffb3c6"
+          animation="property: position; to: 0 0.35 0; dir: alternate; loop: true; dur: 1000"
+        ></a-sphere>
+      </a-entity>
 
-        <button id="start-scan-btn" class="primary-btn">Scan a notebook symbol</button>
-      </section>
+      <a-camera></a-camera>
+    </a-scene>
 
-      <!-- 2. Scan view (camera in a box) -->
-      <section id="scanner-section" class="scanner hidden">
-        <h2>Scan a symbol</h2>
-        <p class="scanner-text">
-          Point your camera at the small symbol in the corner of your notebook page.
-        </p>
-
-        <div class="ar-wrapper">
-          <a-scene
-            embedded
-            mindar-image="imageTargetSrc: ./targets.mind"
-            color-space="sRGB"
-            renderer="colorManagement: true, physicallyCorrectLights: true"
-            vr-mode-ui="enabled: false"
-            device-orientation-permission-ui="enabled: true"
-          >
-            <!-- This entity is used only as a trigger (we listen for targetFound) -->
-            <a-entity id="marker0" mindar-image-target="targetIndex: 0"></a-entity>
-
-            <a-camera position="0 0 0"></a-camera>
-          </a-scene>
-        </div>
-
-        <button id="cancel-scan-btn" class="secondary-btn">Back to start</button>
-      </section>
-
-      <!-- 3. Reflection view (no camera, just UI) -->
-      <section id="reflection-section" class="reflection hidden">
-        <h2>Your reflection prompt</h2>
-        <div class="card">
-          <p id="reflection-text">
-            Take three slow breaths. On the next line of your notebook, write one sentence that
-            starts with: “Right now, I feel…”
-          </p>
-        </div>
-
-        <div class="reflection-actions">
-          <!-- Later we can make this show a random prompt instead -->
-          <button id="scan-again-btn" class="secondary-btn">Scan another symbol</button>
-        </div>
-      </section>
-    </main>
+    <!-- Sliding panel -->
+    <section id="prompt-panel" class="prompt-panel">
+      <p id="prompt-text">
+        Write one tiny sentence about something that felt nice today. It can be very small.
+      </p>
+      <button id="hide-panel" class="panel-btn">Hide</button>
+    </section>
 
     <script>
       document.addEventListener("DOMContentLoaded", () => {
-        const landingSection = document.getElementById("landing-section");
-        const scannerSection = document.getElementById("scanner-section");
-        const reflectionSection = document.getElementById("reflection-section");
-
-        const startScanBtn = document.getElementById("start-scan-btn");
-        const cancelScanBtn = document.getElementById("cancel-scan-btn");
-        const scanAgainBtn = document.getElementById("scan-again-btn");
-
+        const panel = document.getElementById("prompt-panel");
+        const hideBtn = document.getElementById("hide-panel");
         const marker0 = document.getElementById("marker0");
 
-        function showLanding() {
-          landingSection.classList.remove("hidden");
-          scannerSection.classList.add("hidden");
-          reflectionSection.classList.add("hidden");
-        }
-
-        function showScanner() {
-          landingSection.classList.add("hidden");
-          scannerSection.classList.remove("hidden");
-          reflectionSection.classList.add("hidden");
-        }
-
-        function showReflection() {
-          landingSection.classList.add("hidden");
-          scannerSection.classList.add("hidden");
-          reflectionSection.classList.remove("hidden");
-        }
-
-        startScanBtn.addEventListener("click", showScanner);
-        cancelScanBtn.addEventListener("click", showLanding);
-        scanAgainBtn.addEventListener("click", showScanner);
-
-        // When MindAR detects the image once, switch to reflection view
         marker0.addEventListener("targetFound", () => {
-          showReflection();
+          panel.classList.add("visible");
+        });
+
+        hideBtn.addEventListener("click", () => {
+          panel.classList.remove("visible");
         });
       });
     </script>
