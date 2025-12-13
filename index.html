@@ -28,7 +28,6 @@
           <button id="tabRelax" class="seg">Relax</button>
           <button id="tabGuide" class="seg">Why</button>
         </div>
-
         <span id="count" class="count">1/3</span>
       </div>
 
@@ -57,13 +56,17 @@
       <div id="relaxUI" class="relax-ui">
         <div class="breath">
           <button id="breathTap" class="breath-tap" aria-label="Tap the circle to start or stop">
-            <div id="breathCircle" class="breath-circle"></div>
+            <div id="breathCircle" class="breath-circle relax-base">
+              <div class="halo" aria-hidden="true"></div>
+
+              <!-- number inside the circle -->
+              <div id="breathCountInside" class="breath-count-inside hidden">1</div>
+            </div>
           </button>
         </div>
 
         <div class="breath-row">
           <div id="breathPhase" class="breath-phase">Tap the circle</div>
-          <div id="breathCount" class="breath-count hidden">1</div>
         </div>
 
         <div class="breath-hint">Tap again to stop.</div>
@@ -72,7 +75,6 @@
       <div id="dots" class="dots" aria-label="Progress"></div>
     </section>
 
-    <!-- Bottom bar: Next + Sound + Hide (Next disabled outside Questions) -->
     <footer id="bar" class="bar" aria-label="Controls">
       <button id="nextBottom" class="btn">Next</button>
       <button id="sound" class="btn">Sound: Off</button>
@@ -95,7 +97,6 @@
           animation__pulse="property: scale; to: 1.12 1.18 1.12; dir: alternate; loop: true; dur: 900; easing: easeInOutQuad"
         ></a-sphere>
       </a-entity>
-
       <a-camera></a-camera>
     </a-scene>
 
@@ -104,39 +105,15 @@
 
     <script>
       const questionCards = [
-        {
-          cat: "Mood",
-          emoji: "💗",
-          q: "Name one small moment that felt calm today.",
-          why: "This trains your attention toward safety and ease.",
-          starter: "Start with: “One calm moment was…”"
-        },
-        {
-          cat: "Letting go",
-          emoji: "🍃",
-          q: "What is one thing you want to release right now?",
-          why: "Naming it can lower pressure in your mind and body.",
-          starter: "Start with: “I can release…”"
-        },
-        {
-          cat: "Energy",
-          emoji: "⚡",
-          q: "What gave you energy today?",
-          why: "You notice what refuels you so you can repeat it.",
-          starter: "Start with: “I felt energy when…”"
-        }
+        { cat: "Mood", emoji: "💗", q: "Name one small moment that felt calm today.", why: "This trains your attention toward safety and ease.", starter: "Start with: “One calm moment was…”" },
+        { cat: "Letting go", emoji: "🍃", q: "What is one thing you want to release right now?", why: "Naming it can lower pressure in your mind and body.", starter: "Start with: “I can release…”" },
+        { cat: "Energy", emoji: "⚡", q: "What gave you energy today?", why: "You notice what refuels you so you can repeat it.", starter: "Start with: “I felt energy when…”" }
       ];
 
       const guideText =
         "Why do we reflect?\n\nReflecting helps you notice patterns, feelings, and needs. Writing turns thoughts into something you can see.\n\nIf writing feels difficult today, try Relax first.";
 
-      const relax = {
-        running: false,
-        phase: "inhale",
-        step: 1,
-        timer: null
-      };
-
+      const relax = { running: false, phase: "inhale", step: 1, timer: null };
       let mode = "questions";
       let qIndex = 0;
       let openedOnce = false;
@@ -167,7 +144,7 @@
       const breathTapBtn = document.getElementById("breathTap");
       const breathCircleEl = document.getElementById("breathCircle");
       const breathPhaseEl = document.getElementById("breathPhase");
-      const breathCountEl = document.getElementById("breathCount");
+      const breathCountInsideEl = document.getElementById("breathCountInside");
 
       const nextBottomBtn = document.getElementById("nextBottom");
       const soundBtn = document.getElementById("sound");
@@ -176,22 +153,12 @@
       const bg = document.getElementById("bg");
       const chime = document.getElementById("chime");
 
-      function showUI() {
-        card.classList.add("show");
-        bar.classList.add("show");
-      }
-
-      function hideUI() {
-        card.classList.remove("show");
-        bar.classList.remove("show");
-      }
+      function showUI() { card.classList.add("show"); bar.classList.add("show"); }
+      function hideUI() { card.classList.remove("show"); bar.classList.remove("show"); }
 
       function fadeSet(el, text) {
         el.classList.add("fade-out");
-        setTimeout(() => {
-          el.textContent = text;
-          el.classList.remove("fade-out");
-        }, 170);
+        setTimeout(() => { el.textContent = text; el.classList.remove("fade-out"); }, 170);
       }
 
       function renderDots(activeIndex, total) {
@@ -203,9 +170,7 @@
         }
       }
 
-      function updateSoundButton() {
-        soundBtn.textContent = soundOn ? "Sound: On" : "Sound: Off";
-      }
+      function updateSoundButton() { soundBtn.textContent = soundOn ? "Sound: On" : "Sound: Off"; }
 
       function setNextEnabled(enabled) {
         nextBottomBtn.disabled = !enabled;
@@ -222,7 +187,13 @@
         audioUnlocked = true;
       }
 
-      // ----- Relax logic (no pause on 4/1) -----
+      function playSoftChime() {
+        if (!soundOn || !audioUnlocked) return;
+        chime.volume = 0.20;
+        chime.currentTime = 0;
+        chime.play().catch(() => {});
+      }
+
       function stopRelax() {
         if (relax.timer) clearInterval(relax.timer);
         relax.timer = null;
@@ -230,41 +201,35 @@
         relax.phase = "inhale";
         relax.step = 1;
 
-        breathCircleEl.style.transform = "scale(0.60)";
+        breathCircleEl.style.setProperty("--step", 1);
+        breathCircleEl.classList.remove("running", "inhale", "exhale");
         breathPhaseEl.textContent = "Tap the circle";
-        breathCountEl.textContent = "1";
-        breathCountEl.classList.add("hidden");
+        breathCountInsideEl.textContent = "1";
+        breathCountInsideEl.classList.add("hidden");
       }
 
       function applyRelaxVisual() {
-        const scaleMap = { 1: 0.60, 2: 0.95, 3: 1.25, 4: 1.55 };
+        breathCircleEl.style.setProperty("--step", relax.step);
 
-        breathCircleEl.style.transform = `scale(${scaleMap[relax.step]})`;
-        breathPhaseEl.textContent = relax.phase === "inhale" ? "Inhale" : "Exhale";
-        breathCountEl.textContent = String(relax.step);
+        breathCircleEl.classList.remove("inhale", "exhale");
+        breathCircleEl.classList.add(relax.phase === "inhale" ? "inhale" : "exhale");
 
         breathCircleEl.classList.remove("tick");
         void breathCircleEl.offsetWidth;
         breathCircleEl.classList.add("tick");
+
+        breathPhaseEl.textContent = relax.phase === "inhale" ? "Inhale" : "Exhale";
+        breathCountInsideEl.textContent = String(relax.step);
       }
 
       function tickRelax() {
         if (relax.phase === "inhale") {
-          if (relax.step < 4) {
-            relax.step += 1;
-          } else {
-            relax.phase = "exhale";
-            relax.step = 3;
-          }
+          if (relax.step < 4) relax.step += 1;
+          else { relax.phase = "exhale"; relax.step = 3; playSoftChime(); }
         } else {
-          if (relax.step > 1) {
-            relax.step -= 1;
-          } else {
-            relax.phase = "inhale";
-            relax.step = 2;
-          }
+          if (relax.step > 1) relax.step -= 1;
+          else { relax.phase = "inhale"; relax.step = 2; playSoftChime(); }
         }
-
         applyRelaxVisual();
       }
 
@@ -274,27 +239,21 @@
         relax.phase = "inhale";
         relax.step = 1;
 
-        breathCountEl.classList.remove("hidden");
+        breathCountInsideEl.classList.remove("hidden");
+        breathCircleEl.classList.add("running");
         applyRelaxVisual();
+        playSoftChime();
 
-        relax.timer = setInterval(() => {
-          tickRelax();
-        }, 1000);
+        relax.timer = setInterval(() => tickRelax(), 1000);
       }
 
-      function toggleRelax() {
-        if (relax.running) stopRelax();
-        else startRelax();
-      }
+      function toggleRelax() { if (relax.running) stopRelax(); else startRelax(); }
 
-      // ----- Mode + render -----
       function setMode(newMode) {
         mode = newMode;
-
         tabQuestions.classList.toggle("active", mode === "questions");
         tabRelax.classList.toggle("active", mode === "relax");
         tabGuide.classList.toggle("active", mode === "guide");
-
         render();
       }
 
@@ -303,7 +262,6 @@
           stopRelax();
 
           const c = questionCards[qIndex];
-
           tagEmojiEl.textContent = c.emoji;
           tagEl.textContent = c.cat;
 
@@ -325,15 +283,14 @@
         }
 
         if (mode === "relax") {
-          tagEmojiEl.textContent = "😌";
+          tagEmojiEl.textContent = "🌿";
           tagEl.textContent = "Relaxation exercise";
 
           countEl.style.display = "none";
-
           promptHelpEl.style.display = "none";
           relaxUIEl.style.display = "block";
 
-          fadeSet(contentEl, "Follow the circle. Inhale as it grows, exhale as it shrinks.");
+          fadeSet(contentEl, "Follow the circle. Inhale as it expands, exhale as it contracts.");
           dotsEl.innerHTML = "";
 
           setNextEnabled(false);
@@ -341,14 +298,12 @@
           return;
         }
 
-        // guide
         stopRelax();
 
         tagEmojiEl.textContent = "";
         tagEl.textContent = "Why do we reflect?";
 
         countEl.style.display = "none";
-
         promptHelpEl.style.display = "none";
         relaxUIEl.style.display = "none";
 
@@ -359,21 +314,17 @@
         nextBottomBtn.textContent = "Next";
       }
 
-      function nextQuestion() {
-        qIndex = (qIndex + 1) % questionCards.length;
-        render();
-      }
+      function nextQuestion() { qIndex = (qIndex + 1) % questionCards.length; render(); }
 
-      // initial
       updateSoundButton();
       render();
 
       marker.addEventListener("targetFound", () => {
         showUI();
-
         if (!openedOnce) {
           openedOnce = true;
           if (soundOn && audioUnlocked) {
+            chime.volume = 0.22;
             chime.currentTime = 0;
             chime.play().catch(() => {});
           }
@@ -384,32 +335,18 @@
       tabRelax.onclick = () => { setMode("relax"); showUI(); };
       tabGuide.onclick = () => { setMode("guide"); showUI(); };
 
-      // Bottom Next (only works in Questions)
-      nextBottomBtn.onclick = () => {
-        showUI();
-        if (mode === "questions") nextQuestion();
-      };
-
-      // Tap circle for relax
-      breathTapBtn.onclick = () => {
-        showUI();
-        if (mode === "relax") toggleRelax();
-      };
-
+      nextBottomBtn.onclick = () => { showUI(); if (mode === "questions") nextQuestion(); };
+      breathTapBtn.onclick = () => { showUI(); if (mode === "relax") toggleRelax(); };
       hideBtn.onclick = () => hideUI();
 
       soundBtn.onclick = async () => {
         if (!soundOn) {
-          if (!audioUnlocked) {
-            try { await unlockAudioOnce(); }
-            catch (e) { console.log(e); return; }
-          }
+          if (!audioUnlocked) { try { await unlockAudioOnce(); } catch (e) { console.log(e); return; } }
           soundOn = true;
           updateSoundButton();
           bg.play().catch(() => {});
           return;
         }
-
         soundOn = false;
         updateSoundButton();
         bg.pause();
