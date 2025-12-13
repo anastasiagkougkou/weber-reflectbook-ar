@@ -24,17 +24,18 @@
     <section id="card" class="card" aria-label="Reflection card">
       <div class="card-top">
         <div class="segmented">
-          <button id="tabPrompt" class="seg active">Prompt</button>
-          <button id="tabFocus" class="seg">Focus</button>
+          <button id="tabQuestions" class="seg active">Questions</button>
+          <button id="tabRelax" class="seg">Relax</button>
           <button id="tabGuide" class="seg">Why</button>
         </div>
-        <span id="count" class="count">1/12</span>
+
+        <span id="count" class="count">1/3</span>
       </div>
 
       <div class="tag-row">
         <span class="tag-wrap">
           <span id="tagEmoji" class="tag-emoji" aria-hidden="true">💗</span>
-          <span id="tag" class="tag">Mood Check</span>
+          <span id="tag" class="tag">Mood</span>
         </span>
       </div>
 
@@ -53,20 +54,28 @@
         </div>
       </div>
 
-      <div id="focusUI" class="focus-ui">
+      <div id="relaxUI" class="relax-ui">
         <div class="breath">
-          <div id="breathCircle" class="breath-circle"></div>
+          <button id="breathTap" class="breath-tap" aria-label="Tap the circle to start or stop">
+            <div id="breathCircle" class="breath-circle"></div>
+          </button>
         </div>
-        <div id="breathText" class="breath-text">Tap Start to begin</div>
+
+        <div class="breath-row">
+          <div id="breathPhase" class="breath-phase">Tap the circle</div>
+          <div id="breathCount" class="breath-count hidden">1</div>
+        </div>
+
+        <div class="breath-hint">Tap again to stop.</div>
       </div>
 
-      <p id="micro" class="micro"></p>
       <div id="dots" class="dots" aria-label="Progress"></div>
     </section>
 
+    <!-- Bottom bar: Next + Sound + Hide (Next disabled outside Questions) -->
     <footer id="bar" class="bar" aria-label="Controls">
-      <button id="primary" class="btn">Next</button>
-      <button id="sound" class="btn">Sound: On</button>
+      <button id="nextBottom" class="btn">Next</button>
+      <button id="sound" class="btn">Sound: Off</button>
       <button id="hide" class="btn ghost">Hide</button>
     </footer>
 
@@ -86,6 +95,7 @@
           animation__pulse="property: scale; to: 1.12 1.18 1.12; dir: alternate; loop: true; dur: 900; easing: easeInOutQuad"
         ></a-sphere>
       </a-entity>
+
       <a-camera></a-camera>
     </a-scene>
 
@@ -93,21 +103,42 @@
     <audio id="chime" src="/audio/chime.mp3"></audio>
 
     <script>
-      const promptCards = [
-        { cat: "Mood Check", emoji: "💗", q: "Name one small moment that felt calm today.", why: "You train attention toward safety and ease.", starter: "Start with: “One calm moment was…”" },
-        { cat: "Letting Go", emoji: "🍃", q: "What is one thing you want to release right now?", why: "Naming it lowers pressure in your mind and body.", starter: "Start with: “I can release…”" },
-        { cat: "Proud Moment", emoji: "🏆", q: "What are you proud of from this week (even tiny)?", why: "You build self-trust through small proofs.", starter: "Start with: “I’m proud that I…”" },
-        { cat: "Energy", emoji: "⚡", q: "What gave you energy today?", why: "You learn what refuels you so you can repeat it.", starter: "Start with: “I felt energy when…”" },
-        { cat: "Boundary", emoji: "🛡️", q: "What boundary do you want to keep this week?", why: "Boundaries protect your attention and time.", starter: "Start with: “This week I will…”" }
+      const questionCards = [
+        {
+          cat: "Mood",
+          emoji: "💗",
+          q: "Name one small moment that felt calm today.",
+          why: "This trains your attention toward safety and ease.",
+          starter: "Start with: “One calm moment was…”"
+        },
+        {
+          cat: "Letting go",
+          emoji: "🍃",
+          q: "What is one thing you want to release right now?",
+          why: "Naming it can lower pressure in your mind and body.",
+          starter: "Start with: “I can release…”"
+        },
+        {
+          cat: "Energy",
+          emoji: "⚡",
+          q: "What gave you energy today?",
+          why: "You notice what refuels you so you can repeat it.",
+          starter: "Start with: “I felt energy when…”"
+        }
       ];
 
       const guideText =
-        "Why do we reflect?\n\nReflecting helps you notice patterns, feelings, and needs. Writing turns thoughts into something you can see. You do not need long answers. One sentence is enough. If writing feels difficult today, use Focus first.";
+        "Why do we reflect?\n\nReflecting helps you notice patterns, feelings, and needs. Writing turns thoughts into something you can see.\n\nIf writing feels difficult today, try Relax first.";
 
-      const focus = { running: false, phase: "Inhale", secondsLeft: 4, timer: null };
+      const relax = {
+        running: false,
+        phase: "inhale",
+        step: 1,
+        timer: null
+      };
 
-      let mode = "prompt";
-      let pIndex = 0;
+      let mode = "questions";
+      let qIndex = 0;
       let openedOnce = false;
 
       let audioUnlocked = false;
@@ -117,8 +148,8 @@
       const card = document.getElementById("card");
       const bar = document.getElementById("bar");
 
-      const tabPrompt = document.getElementById("tabPrompt");
-      const tabFocus = document.getElementById("tabFocus");
+      const tabQuestions = document.getElementById("tabQuestions");
+      const tabRelax = document.getElementById("tabRelax");
       const tabGuide = document.getElementById("tabGuide");
 
       const tagEmojiEl = document.getElementById("tagEmoji");
@@ -126,33 +157,33 @@
       const countEl = document.getElementById("count");
 
       const contentEl = document.getElementById("content");
-      const microEl = document.getElementById("micro");
       const dotsEl = document.getElementById("dots");
 
       const promptHelpEl = document.getElementById("promptHelp");
       const whyLineEl = document.getElementById("whyLine");
       const starterEl = document.getElementById("starter");
 
-      const focusUIEl = document.getElementById("focusUI");
+      const relaxUIEl = document.getElementById("relaxUI");
+      const breathTapBtn = document.getElementById("breathTap");
       const breathCircleEl = document.getElementById("breathCircle");
-      const breathTextEl = document.getElementById("breathText");
+      const breathPhaseEl = document.getElementById("breathPhase");
+      const breathCountEl = document.getElementById("breathCount");
 
-      const primaryBtn = document.getElementById("primary");
+      const nextBottomBtn = document.getElementById("nextBottom");
       const soundBtn = document.getElementById("sound");
       const hideBtn = document.getElementById("hide");
 
       const bg = document.getElementById("bg");
       const chime = document.getElementById("chime");
 
-      function updateSoundButton() { soundBtn.textContent = soundOn ? "Sound: Off" : "Sound: On"; }
+      function showUI() {
+        card.classList.add("show");
+        bar.classList.add("show");
+      }
 
-      async function unlockAudioOnce() {
-        bg.volume = 0.01;
-        await bg.play();
-        bg.pause();
-        bg.currentTime = 0;
-        bg.volume = 0.25;
-        audioUnlocked = true;
+      function hideUI() {
+        card.classList.remove("show");
+        bar.classList.remove("show");
       }
 
       function fadeSet(el, text) {
@@ -172,109 +203,146 @@
         }
       }
 
-      function showUI() { card.classList.add("show"); bar.classList.add("show"); }
-      function hideUI() { card.classList.remove("show"); bar.classList.remove("show"); }
-
-      function stopFocus() {
-        if (focus.timer) clearInterval(focus.timer);
-        focus.timer = null;
-        focus.running = false;
-        focus.phase = "Inhale";
-        focus.secondsLeft = 4;
-        breathCircleEl.classList.remove("inhale", "exhale", "pulse");
-        breathTextEl.textContent = "Tap Start to begin";
+      function updateSoundButton() {
+        soundBtn.textContent = soundOn ? "Sound: On" : "Sound: Off";
       }
 
-      function applyBreathVisual() {
-        breathCircleEl.classList.remove("inhale", "exhale");
-        if (focus.phase === "Inhale") breathCircleEl.classList.add("inhale");
-        else breathCircleEl.classList.add("exhale");
+      function setNextEnabled(enabled) {
+        nextBottomBtn.disabled = !enabled;
+        nextBottomBtn.classList.toggle("disabled", !enabled);
+        nextBottomBtn.setAttribute("aria-disabled", String(!enabled));
+      }
 
-        breathCircleEl.classList.remove("pulse");
+      async function unlockAudioOnce() {
+        bg.volume = 0.01;
+        await bg.play();
+        bg.pause();
+        bg.currentTime = 0;
+        bg.volume = 0.25;
+        audioUnlocked = true;
+      }
+
+      // ----- Relax logic (no pause on 4/1) -----
+      function stopRelax() {
+        if (relax.timer) clearInterval(relax.timer);
+        relax.timer = null;
+        relax.running = false;
+        relax.phase = "inhale";
+        relax.step = 1;
+
+        breathCircleEl.style.transform = "scale(0.60)";
+        breathPhaseEl.textContent = "Tap the circle";
+        breathCountEl.textContent = "1";
+        breathCountEl.classList.add("hidden");
+      }
+
+      function applyRelaxVisual() {
+        const scaleMap = { 1: 0.60, 2: 0.95, 3: 1.25, 4: 1.55 };
+
+        breathCircleEl.style.transform = `scale(${scaleMap[relax.step]})`;
+        breathPhaseEl.textContent = relax.phase === "inhale" ? "Inhale" : "Exhale";
+        breathCountEl.textContent = String(relax.step);
+
+        breathCircleEl.classList.remove("tick");
         void breathCircleEl.offsetWidth;
-        breathCircleEl.classList.add("pulse");
+        breathCircleEl.classList.add("tick");
       }
 
-      function startFocus() {
-        stopFocus();
-        focus.running = true;
-        focus.phase = "Inhale";
-        focus.secondsLeft = 4;
-
-        applyBreathVisual();
-        breathTextEl.textContent = `${focus.phase} (${focus.secondsLeft})`;
-
-        focus.timer = setInterval(() => {
-          focus.secondsLeft -= 1;
-
-          if (focus.secondsLeft <= 0) {
-            if (focus.phase === "Inhale") { focus.phase = "Exhale"; focus.secondsLeft = 4; }
-            else { focus.phase = "Inhale"; focus.secondsLeft = 4; }
+      function tickRelax() {
+        if (relax.phase === "inhale") {
+          if (relax.step < 4) {
+            relax.step += 1;
+          } else {
+            relax.phase = "exhale";
+            relax.step = 3;
           }
+        } else {
+          if (relax.step > 1) {
+            relax.step -= 1;
+          } else {
+            relax.phase = "inhale";
+            relax.step = 2;
+          }
+        }
 
-          applyBreathVisual();
-          breathTextEl.textContent = `${focus.phase} (${focus.secondsLeft})`;
+        applyRelaxVisual();
+      }
+
+      function startRelax() {
+        stopRelax();
+        relax.running = true;
+        relax.phase = "inhale";
+        relax.step = 1;
+
+        breathCountEl.classList.remove("hidden");
+        applyRelaxVisual();
+
+        relax.timer = setInterval(() => {
+          tickRelax();
         }, 1000);
       }
 
+      function toggleRelax() {
+        if (relax.running) stopRelax();
+        else startRelax();
+      }
+
+      // ----- Mode + render -----
       function setMode(newMode) {
         mode = newMode;
-        tabPrompt.classList.toggle("active", mode === "prompt");
-        tabFocus.classList.toggle("active", mode === "focus");
+
+        tabQuestions.classList.toggle("active", mode === "questions");
+        tabRelax.classList.toggle("active", mode === "relax");
         tabGuide.classList.toggle("active", mode === "guide");
+
         render();
       }
 
       function render() {
-        if (mode === "prompt") {
-          stopFocus();
+        if (mode === "questions") {
+          stopRelax();
 
-          const c = promptCards[pIndex];
+          const c = questionCards[qIndex];
 
           tagEmojiEl.textContent = c.emoji;
           tagEl.textContent = c.cat;
 
           countEl.style.display = "inline";
-          countEl.textContent = `${pIndex + 1}/${promptCards.length}`;
+          countEl.textContent = `${qIndex + 1}/${questionCards.length}`;
 
           promptHelpEl.style.display = "block";
-          focusUIEl.style.display = "none";
+          relaxUIEl.style.display = "none";
 
           fadeSet(contentEl, c.q);
           fadeSet(whyLineEl, c.why);
           fadeSet(starterEl, c.starter);
-          fadeSet(microEl, "One sentence is enough.");
 
-          renderDots(pIndex, promptCards.length);
+          renderDots(qIndex, questionCards.length);
 
-          primaryBtn.disabled = false;
-          primaryBtn.textContent = "Next";
-          primaryBtn.style.opacity = "1";
+          setNextEnabled(true);
+          nextBottomBtn.textContent = "Next";
           return;
         }
 
-        if (mode === "focus") {
-          tagEmojiEl.textContent = "🫁";
-          tagEl.textContent = "Focus";
+        if (mode === "relax") {
+          tagEmojiEl.textContent = "😌";
+          tagEl.textContent = "Relaxation exercise";
 
           countEl.style.display = "none";
 
           promptHelpEl.style.display = "none";
-          focusUIEl.style.display = "block";
+          relaxUIEl.style.display = "block";
 
-          fadeSet(contentEl, "Breathe with the circle.");
-          fadeSet(microEl, "Tap Start. Follow inhale and exhale.");
-
+          fadeSet(contentEl, "Follow the circle. Inhale as it grows, exhale as it shrinks.");
           dotsEl.innerHTML = "";
 
-          primaryBtn.disabled = false;
-          primaryBtn.textContent = focus.running ? "Stop" : "Start";
-          primaryBtn.style.opacity = "1";
+          setNextEnabled(false);
+          nextBottomBtn.textContent = "Next";
           return;
         }
 
         // guide
-        stopFocus();
+        stopRelax();
 
         tagEmojiEl.textContent = "";
         tagEl.textContent = "Why do we reflect?";
@@ -282,36 +350,27 @@
         countEl.style.display = "none";
 
         promptHelpEl.style.display = "none";
-        focusUIEl.style.display = "none";
+        relaxUIEl.style.display = "none";
 
         fadeSet(contentEl, guideText);
-        fadeSet(microEl, "");
-
         dotsEl.innerHTML = "";
 
-        primaryBtn.disabled = true;
-        primaryBtn.textContent = "Next";
-        primaryBtn.style.opacity = "0.55";
+        setNextEnabled(false);
+        nextBottomBtn.textContent = "Next";
       }
 
-      function primaryAction() {
-        if (mode === "prompt") {
-          pIndex = (pIndex + 1) % promptCards.length;
-          render();
-          return;
-        }
-        if (mode === "focus") {
-          if (!focus.running) startFocus();
-          else stopFocus();
-          render();
-        }
+      function nextQuestion() {
+        qIndex = (qIndex + 1) % questionCards.length;
+        render();
       }
 
+      // initial
       updateSoundButton();
       render();
 
       marker.addEventListener("targetFound", () => {
         showUI();
+
         if (!openedOnce) {
           openedOnce = true;
           if (soundOn && audioUnlocked) {
@@ -321,23 +380,36 @@
         }
       });
 
-      tabPrompt.onclick = () => { setMode("prompt"); showUI(); };
-      tabFocus.onclick = () => { setMode("focus"); showUI(); };
+      tabQuestions.onclick = () => { setMode("questions"); showUI(); };
+      tabRelax.onclick = () => { setMode("relax"); showUI(); };
       tabGuide.onclick = () => { setMode("guide"); showUI(); };
 
-      primaryBtn.onclick = () => { showUI(); primaryAction(); };
+      // Bottom Next (only works in Questions)
+      nextBottomBtn.onclick = () => {
+        showUI();
+        if (mode === "questions") nextQuestion();
+      };
+
+      // Tap circle for relax
+      breathTapBtn.onclick = () => {
+        showUI();
+        if (mode === "relax") toggleRelax();
+      };
+
       hideBtn.onclick = () => hideUI();
 
       soundBtn.onclick = async () => {
         if (!soundOn) {
           if (!audioUnlocked) {
-            try { await unlockAudioOnce(); } catch (e) { console.log(e); return; }
+            try { await unlockAudioOnce(); }
+            catch (e) { console.log(e); return; }
           }
           soundOn = true;
           updateSoundButton();
           bg.play().catch(() => {});
           return;
         }
+
         soundOn = false;
         updateSoundButton();
         bg.pause();
