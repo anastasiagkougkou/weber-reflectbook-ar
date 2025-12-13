@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ReflectBook AR – Overlay panel</title>
+    <title>ReflectBook AR</title>
 
     <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.2/dist/mindar-image-aframe.prod.js"></script>
@@ -14,50 +14,138 @@
   <body>
     <div class="overlay-header">
       <h1>ReflectBook AR</h1>
-      <p class="mini-text">Point the camera at the symbol. When it locks, a prompt appears.</p>
+      <p class="mini-text">Point the camera at the symbol.</p>
     </div>
 
     <a-scene
-      mindar-image="imageTargetSrc: ./targets.mind; uiScanning: false; uiLoading: false"
-      color-space="sRGB"
-      renderer="colorManagement: true, physicallyCorrectLights: true"
+      mindar-image="imageTargetSrc: /targets.mind; uiScanning: false; uiLoading: false"
       vr-mode-ui="enabled: false"
       device-orientation-permission-ui="enabled: true"
     >
-      <a-entity id="marker0" mindar-image-target="targetIndex: 0">
+      <a-entity id="marker" mindar-image-target="targetIndex: 0">
         <a-sphere
+          id="orb"
           position="0 0.2 0"
           radius="0.08"
           color="#ffb3c6"
-          animation="property: position; to: 0 0.35 0; dir: alternate; loop: true; dur: 1000"
+          animation="property: position; to: 0 0.35 0; dir: alternate; loop: true; dur: 1200"
         ></a-sphere>
       </a-entity>
 
       <a-camera></a-camera>
     </a-scene>
 
-    <!-- Sliding panel -->
-    <section id="prompt-panel" class="prompt-panel">
-      <p id="prompt-text">
-        Write one tiny sentence about something that felt nice today. It can be very small.
-      </p>
-      <button id="hide-panel" class="panel-btn">Hide</button>
+    <section id="panel" class="prompt-panel">
+      <p id="prompt"></p>
+
+      <div class="panel-actions">
+        <button id="next">Next</button>
+        <button id="sound">Sound: On</button>
+        <button id="hide">Hide</button>
+      </div>
     </section>
 
+    <audio id="bg" src="/audio/ambient.mp3" loop></audio>
+    <audio id="chime" src="/audio/chime.mp3"></audio>
+
     <script>
-      document.addEventListener("DOMContentLoaded", () => {
-        const panel = document.getElementById("prompt-panel");
-        const hideBtn = document.getElementById("hide-panel");
-        const marker0 = document.getElementById("marker0");
+      const prompts = [
+        "Name one small moment that felt calm today.",
+        "What is one thing you want to let go of right now?",
+        "What are you proud of from this week?",
+        "What feeling are you carrying today?",
+        "What helped you today, even a little?",
+        "Who or what gave you energy today?",
+        "What gentle thing can you do next?",
+        "What thought do you want to question?",
+        "What boundary do you want to keep?",
+        "What do you want to remember today?",
+        "What are you grateful for right now?",
+        "What is one gentle goal for tomorrow?"
+      ];
 
-        marker0.addEventListener("targetFound", () => {
-          panel.classList.add("visible");
-        });
+      let index = 0;
 
-        hideBtn.addEventListener("click", () => {
-          panel.classList.remove("visible");
-        });
+      // Audio state
+      let audioUnlocked = false;
+      let soundOn = false;
+
+      const marker = document.getElementById("marker");
+      const panel = document.getElementById("panel");
+      const promptEl = document.getElementById("prompt");
+
+      const nextBtn = document.getElementById("next");
+      const hideBtn = document.getElementById("hide");
+      const soundBtn = document.getElementById("sound");
+
+      const bg = document.getElementById("bg");
+      const chime = document.getElementById("chime");
+
+      function showPrompt() {
+        promptEl.textContent = prompts[index];
+        index = (index + 1) % prompts.length;
+      }
+
+      // Button shows the ACTION that will happen if you click it next
+      function updateSoundButton() {
+        soundBtn.textContent = soundOn ? "Sound: Off" : "Sound: On";
+      }
+
+      async function unlockAudioOnce() {
+        // Safari rule: the first user click must start audio once
+        bg.volume = 0.01;
+        await bg.play(); // unlock
+        bg.pause();
+        bg.currentTime = 0;
+        bg.volume = 0.25;
+        audioUnlocked = true;
+      }
+
+      showPrompt();
+      updateSoundButton();
+
+      marker.addEventListener("targetFound", () => {
+        panel.classList.add("visible");
+        showPrompt();
+
+        if (soundOn && audioUnlocked) {
+          chime.currentTime = 0;
+          chime.play().catch(() => {});
+        }
       });
+
+      nextBtn.onclick = () => {
+        panel.classList.add("visible");
+        showPrompt();
+      };
+
+      hideBtn.onclick = () => {
+        panel.classList.remove("visible");
+      };
+
+      soundBtn.onclick = async () => {
+        // If we are currently OFF, clicking means: turn ON (and unlock if needed)
+        if (!soundOn) {
+          if (!audioUnlocked) {
+            try {
+              await unlockAudioOnce();
+            } catch (e) {
+              console.log("Audio unlock failed:", e);
+              return;
+            }
+          }
+
+          soundOn = true;
+          updateSoundButton();
+          bg.play().catch(() => {});
+          return;
+        }
+
+        // If we are currently ON, clicking means: turn OFF
+        soundOn = false;
+        updateSoundButton();
+        bg.pause();
+      };
     </script>
   </body>
 </html>
