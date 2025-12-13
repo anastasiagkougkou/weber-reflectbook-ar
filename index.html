@@ -168,7 +168,9 @@
         }
       }
 
-      function updateSoundButton() { soundBtn.textContent = soundOn ? "Sound: On" : "Sound: Off"; }
+      function updateSoundButton() {
+        soundBtn.textContent = soundOn ? "Sound: Off" : "Sound: On";
+      }
 
       function setNextEnabled(enabled) {
         nextBottomBtn.disabled = !enabled;
@@ -185,10 +187,18 @@
         audioUnlocked = true;
       }
 
+      // ✅ FIX: prevent chime stacking on itself
       function playSoftChime() {
         if (!soundOn || !audioUnlocked) return;
+
         chime.volume = 0.20;
-        chime.currentTime = 0;
+
+        // stop any current chime, then restart clean
+        try {
+          chime.pause();
+          chime.currentTime = 0;
+        } catch (_) {}
+
         chime.play().catch(() => {});
       }
 
@@ -322,7 +332,6 @@
         render();
       }
 
-      // Swipe support (Questions only)
       function setupSwipe() {
         const SWIPE_MIN_PX = 45;
         const SWIPE_MAX_Y = 60;
@@ -331,7 +340,6 @@
         let startY = 0;
         let tracking = false;
 
-        // We allow swiping on the card area (not on buttons)
         const swipeArea = card;
 
         swipeArea.addEventListener(
@@ -359,16 +367,10 @@
             const dx = t.clientX - startX;
             const dy = t.clientY - startY;
 
-            // ignore mostly vertical gestures (scroll)
             if (Math.abs(dy) > SWIPE_MAX_Y) return;
 
-            if (dx <= -SWIPE_MIN_PX) {
-              // swipe left -> next
-              nextQuestion();
-            } else if (dx >= SWIPE_MIN_PX) {
-              // swipe right -> previous
-              prevQuestion();
-            }
+            if (dx <= -SWIPE_MIN_PX) nextQuestion();
+            else if (dx >= SWIPE_MIN_PX) prevQuestion();
           },
           { passive: true }
         );
@@ -380,11 +382,17 @@
 
       marker.addEventListener("targetFound", () => {
         showUI();
+
         if (!openedOnce) {
           openedOnce = true;
+
+          // ✅ FIX: also prevent chime stacking here
           if (soundOn && audioUnlocked) {
             chime.volume = 0.22;
-            chime.currentTime = 0;
+            try {
+              chime.pause();
+              chime.currentTime = 0;
+            } catch (_) {}
             chime.play().catch(() => {});
           }
         }
@@ -395,19 +403,24 @@
       tabGuide.onclick = () => { setMode("guide"); showUI(); };
 
       nextBottomBtn.onclick = () => { showUI(); if (mode === "questions") nextQuestion(); };
-
       breathTapBtn.onclick = () => { showUI(); if (mode === "relax") toggleRelax(); };
-
       hideBtn.onclick = () => hideUI();
 
       soundBtn.onclick = async () => {
         if (!soundOn) {
-          if (!audioUnlocked) { try { await unlockAudioOnce(); } catch (e) { console.log(e); return; } }
+          if (!audioUnlocked) {
+            try { await unlockAudioOnce(); }
+            catch (e) { console.log(e); return; }
+          }
+
           soundOn = true;
           updateSoundButton();
-          bg.play().catch(() => {});
+
+          // ✅ FIX: don't "double start" the same bg
+          if (bg.paused) bg.play().catch(() => {});
           return;
         }
+
         soundOn = false;
         updateSoundButton();
         bg.pause();
