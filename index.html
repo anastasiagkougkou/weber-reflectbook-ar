@@ -36,6 +36,9 @@
     </a-scene>
 
     <section id="panel" class="prompt-panel">
+      <!-- Category tag (optional for now) -->
+      <div id="tag" class="tag">Reflection</div>
+
       <p id="prompt"></p>
 
       <div class="panel-actions">
@@ -49,19 +52,19 @@
     <audio id="chime" src="/audio/chime.mp3"></audio>
 
     <script>
-      const prompts = [
-        "Name one small moment that felt calm today.",
-        "What is one thing you want to let go of right now?",
-        "What are you proud of from this week?",
-        "What feeling are you carrying today?",
-        "What helped you today, even a little?",
-        "Who or what gave you energy today?",
-        "What gentle thing can you do next?",
-        "What thought do you want to question?",
-        "What boundary do you want to keep?",
-        "What do you want to remember today?",
-        "What are you grateful for right now?",
-        "What is one gentle goal for tomorrow?"
+      const cards = [
+        { tag: "Mood Check", text: "Name one small moment that felt calm today." },
+        { tag: "Letting Go", text: "What is one thing you want to let go of right now?" },
+        { tag: "Proud Moment", text: "What are you proud of from this week?" },
+        { tag: "Mood Check", text: "What feeling are you carrying today?" },
+        { tag: "Self-kindness", text: "What helped you today, even a little?" },
+        { tag: "Energy", text: "Who or what gave you energy today?" },
+        { tag: "Next Step", text: "What gentle thing can you do next?" },
+        { tag: "Perspective", text: "What thought do you want to question?" },
+        { tag: "Boundary", text: "What boundary do you want to keep?" },
+        { tag: "Identity", text: "What do you want to remember today?" },
+        { tag: "Gratitude", text: "What are you grateful for right now?" },
+        { tag: "Next Step", text: "What is one gentle goal for tomorrow?" }
       ];
 
       let index = 0;
@@ -70,9 +73,13 @@
       let audioUnlocked = false;
       let soundOn = false;
 
+      // Prompt behavior state
+      let hasShownFirstPrompt = false;
+
       const marker = document.getElementById("marker");
       const panel = document.getElementById("panel");
       const promptEl = document.getElementById("prompt");
+      const tagEl = document.getElementById("tag");
 
       const nextBtn = document.getElementById("next");
       const hideBtn = document.getElementById("hide");
@@ -81,18 +88,22 @@
       const bg = document.getElementById("bg");
       const chime = document.getElementById("chime");
 
-      function showPrompt() {
-        promptEl.textContent = prompts[index];
-        index = (index + 1) % prompts.length;
+      function renderCard() {
+        tagEl.textContent = cards[index].tag;
+        promptEl.textContent = cards[index].text;
       }
 
-      // Button shows the ACTION that will happen if you click it next
+      function nextCard() {
+        index = (index + 1) % cards.length;
+        renderCard();
+      }
+
+      // Button shows the ACTION that will happen next
       function updateSoundButton() {
         soundBtn.textContent = soundOn ? "Sound: Off" : "Sound: On";
       }
 
       async function unlockAudioOnce() {
-        // Safari rule: the first user click must start audio once
         bg.volume = 0.01;
         await bg.play(); // unlock
         bg.pause();
@@ -101,22 +112,28 @@
         audioUnlocked = true;
       }
 
-      showPrompt();
+      // Initial render (prompt 1 is ready, but panel is hidden until first marker found)
+      renderCard();
       updateSoundButton();
 
       marker.addEventListener("targetFound", () => {
+        // Only open panel and show the first prompt the FIRST time.
         panel.classList.add("visible");
-        showPrompt();
 
-        if (soundOn && audioUnlocked) {
-          chime.currentTime = 0;
-          chime.play().catch(() => {});
+        if (!hasShownFirstPrompt) {
+          hasShownFirstPrompt = true;
+
+          // optional: chime once when first revealed (only if sound is ON)
+          if (soundOn && audioUnlocked) {
+            chime.currentTime = 0;
+            chime.play().catch(() => {});
+          }
         }
       });
 
       nextBtn.onclick = () => {
         panel.classList.add("visible");
-        showPrompt();
+        nextCard();
       };
 
       hideBtn.onclick = () => {
@@ -124,7 +141,7 @@
       };
 
       soundBtn.onclick = async () => {
-        // If we are currently OFF, clicking means: turn ON (and unlock if needed)
+        // If currently OFF, clicking means turn ON (and unlock if needed)
         if (!soundOn) {
           if (!audioUnlocked) {
             try {
@@ -141,7 +158,7 @@
           return;
         }
 
-        // If we are currently ON, clicking means: turn OFF
+        // If currently ON, clicking means turn OFF
         soundOn = false;
         updateSoundButton();
         bg.pause();
