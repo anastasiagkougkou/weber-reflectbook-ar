@@ -58,8 +58,6 @@
           <button id="breathTap" class="breath-tap" aria-label="Tap the circle to start or stop">
             <div id="breathCircle" class="breath-circle relax-base">
               <div class="halo" aria-hidden="true"></div>
-
-              <!-- number inside the circle -->
               <div id="breathCountInside" class="breath-count-inside hidden">1</div>
             </div>
           </button>
@@ -314,10 +312,71 @@
         nextBottomBtn.textContent = "Next";
       }
 
-      function nextQuestion() { qIndex = (qIndex + 1) % questionCards.length; render(); }
+      function nextQuestion() {
+        qIndex = (qIndex + 1) % questionCards.length;
+        render();
+      }
+
+      function prevQuestion() {
+        qIndex = (qIndex - 1 + questionCards.length) % questionCards.length;
+        render();
+      }
+
+      // Swipe support (Questions only)
+      function setupSwipe() {
+        const SWIPE_MIN_PX = 45;
+        const SWIPE_MAX_Y = 60;
+
+        let startX = 0;
+        let startY = 0;
+        let tracking = false;
+
+        // We allow swiping on the card area (not on buttons)
+        const swipeArea = card;
+
+        swipeArea.addEventListener(
+          "touchstart",
+          (e) => {
+            if (mode !== "questions") return;
+            if (!card.classList.contains("show")) return;
+
+            const t = e.touches[0];
+            startX = t.clientX;
+            startY = t.clientY;
+            tracking = true;
+          },
+          { passive: true }
+        );
+
+        swipeArea.addEventListener(
+          "touchend",
+          (e) => {
+            if (mode !== "questions") return;
+            if (!tracking) return;
+            tracking = false;
+
+            const t = e.changedTouches[0];
+            const dx = t.clientX - startX;
+            const dy = t.clientY - startY;
+
+            // ignore mostly vertical gestures (scroll)
+            if (Math.abs(dy) > SWIPE_MAX_Y) return;
+
+            if (dx <= -SWIPE_MIN_PX) {
+              // swipe left -> next
+              nextQuestion();
+            } else if (dx >= SWIPE_MIN_PX) {
+              // swipe right -> previous
+              prevQuestion();
+            }
+          },
+          { passive: true }
+        );
+      }
 
       updateSoundButton();
       render();
+      setupSwipe();
 
       marker.addEventListener("targetFound", () => {
         showUI();
@@ -336,7 +395,9 @@
       tabGuide.onclick = () => { setMode("guide"); showUI(); };
 
       nextBottomBtn.onclick = () => { showUI(); if (mode === "questions") nextQuestion(); };
+
       breathTapBtn.onclick = () => { showUI(); if (mode === "relax") toggleRelax(); };
+
       hideBtn.onclick = () => hideUI();
 
       soundBtn.onclick = async () => {
