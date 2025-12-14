@@ -17,16 +17,17 @@
         <span class="spark" aria-hidden="true">✦</span>
         <span class="intro-title">Reflect Journal</span>
         <span class="sep" aria-hidden="true">•</span>
-        <span class="intro-instr">Scan a symbol in your journal</span>
+        <span id="introInstr" class="intro-instr">Scan a symbol in your journal</span>
       </div>
     </header>
 
-    <section id="card" class="card" aria-label="Reflection card">
+    <section id="card" class="card" aria-label="Overlay panel">
       <div class="card-top">
         <div class="segmented">
-          <button id="tabQuestions" class="seg active">Questions</button>
-          <button id="tabRelax" class="seg">Relax</button>
-          <button id="tabGuide" class="seg">Why</button>
+          <button id="tabA" class="seg active">Questions</button>
+          <button id="tabB" class="seg">Relax</button>
+          <button id="tabC" class="seg">Why</button>
+          <button id="tabD" class="seg" style="display:none;">Video</button>
         </div>
         <span id="count" class="count">1/3</span>
       </div>
@@ -40,6 +41,7 @@
 
       <p id="content" class="question"></p>
 
+      <!-- For Target 0 questions help -->
       <div id="promptHelp" class="prompt-help">
         <div class="help-grid">
           <div class="help-col">
@@ -53,6 +55,7 @@
         </div>
       </div>
 
+      <!-- For Target 0 relax -->
       <div id="relaxUI" class="relax-ui">
         <div class="breath">
           <button id="breathTap" class="breath-tap" aria-label="Tap the circle to start or stop">
@@ -70,6 +73,14 @@
         <div class="breath-hint">Tap again to stop.</div>
       </div>
 
+      <!-- For Target 1 video -->
+      <div id="videoWrap" class="video-wrap" style="display:none;">
+        <video id="goalVideo" class="video" controls playsinline preload="metadata">
+          <source src="/media/clip.mp4" type="video/mp4" />
+        </video>
+        <div class="video-hint">If it does not play, try Safari on iPhone and tap play.</div>
+      </div>
+
       <div id="dots" class="dots" aria-label="Progress"></div>
     </section>
 
@@ -84,9 +95,9 @@
       vr-mode-ui="enabled: false"
       device-orientation-permission-ui="enabled: true"
     >
-      <a-entity id="marker" mindar-image-target="targetIndex: 0">
+      <!-- Target 0 -->
+      <a-entity id="marker0" mindar-image-target="targetIndex: 0">
         <a-sphere
-          id="orb"
           position="0 0.2 0"
           radius="0.08"
           color="#ffb3c6"
@@ -95,37 +106,97 @@
           animation__pulse="property: scale; to: 1.12 1.18 1.12; dir: alternate; loop: true; dur: 900; easing: easeInOutQuad"
         ></a-sphere>
       </a-entity>
+
+      <!-- Target 1 -->
+      <a-entity id="marker1" mindar-image-target="targetIndex: 1">
+        <a-sphere
+          position="0 0.2 0"
+          radius="0.08"
+          color="#b8f2ff"
+          animation="property: position; to: 0.08 0.34 0; dir: alternate; loop: true; dur: 1400; easing: easeInOutSine"
+          animation__sway="property: rotation; to: 10 25 0; dir: alternate; loop: true; dur: 1200; easing: easeInOutSine"
+          animation__pulse="property: scale; to: 1.12 1.18 1.12; dir: alternate; loop: true; dur: 900; easing: easeInOutQuad"
+        ></a-sphere>
+      </a-entity>
+
       <a-camera></a-camera>
     </a-scene>
 
+    <!-- ONE audio only (Target 0 only uses this) -->
     <audio id="bg" src="/audio/ambient.mp3" loop></audio>
-    <audio id="chime" src="/audio/chime.mp3"></audio>
 
     <script>
-      const questionCards = [
+      // -----------------------
+      // TARGET 0 (your original content)
+      // -----------------------
+      const T0_questionCards = [
         { cat: "Mood", emoji: "💗", q: "Name one small moment that felt calm today.", why: "This trains your attention toward safety and ease.", starter: "Start with: “One calm moment was…”" },
         { cat: "Letting go", emoji: "🍃", q: "What is one thing you want to release right now?", why: "Naming it can lower pressure in your mind and body.", starter: "Start with: “I can release…”" },
         { cat: "Energy", emoji: "⚡", q: "What gave you energy today?", why: "You notice what refuels you so you can repeat it.", starter: "Start with: “I felt energy when…”" }
       ];
 
-      const guideText =
+      const T0_guideText =
         "Why do we reflect?\n\nReflecting helps you notice patterns, feelings, and needs. Writing turns thoughts into something you can see.\n\nIf writing feels difficult today, try Relax first.";
 
-      const relax = { running: false, phase: "inhale", step: 1, timer: null };
-      let mode = "questions";
-      let qIndex = 0;
-      let openedOnce = false;
+      // -----------------------
+      // TARGET 1 (new, different experience)
+      // -----------------------
+      const T1_welcomeText =
+        "Welcome to ReflectBook AR.\n\nA new journey begins.\n\nUse the stickers in your journal to stay focused and intentional throughout the year.";
 
+      const T1_whyText =
+        "Why goal setting?\n\nGoals help you choose your direction.\nThey make your progress visible.\nThey build confidence through small wins.";
+
+      // You wanted months (Jan..Dec) as the main content for Goal setting.
+      const T1_months = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+      ];
+
+      // Each month shows a simple structure you can edit later.
+      function monthPrompt(month) {
+        return (
+          month + " goals\n\n" +
+          "1) One focus for this month:\n" +
+          "2) One habit I want to build:\n" +
+          "3) One thing I will stop doing:\n" +
+          "4) One reward when I try:\n"
+        );
+      }
+
+      // -----------------------
+      // STATE
+      // -----------------------
+      let activeTarget = null; // 0 or 1
+      let mode = "t0_questions"; // default mode for target 0
+      let qIndex = 0;
+      let monthIndex = 0;
+
+      // keep panel visible when tracking is lost
+      const lastFoundAt = { 0: 0, 1: 0 };
+
+      // relax state (target 0 only)
+      const relax = { running: false, phase: "inhale", step: 1, timer: null };
+
+      // audio (target 0 only)
       let audioUnlocked = false;
       let soundOn = false;
 
-      const marker = document.getElementById("marker");
+      // -----------------------
+      // DOM
+      // -----------------------
+      const marker0 = document.getElementById("marker0");
+      const marker1 = document.getElementById("marker1");
+
+      const introInstrEl = document.getElementById("introInstr");
+
       const card = document.getElementById("card");
       const bar = document.getElementById("bar");
 
-      const tabQuestions = document.getElementById("tabQuestions");
-      const tabRelax = document.getElementById("tabRelax");
-      const tabGuide = document.getElementById("tabGuide");
+      const tabA = document.getElementById("tabA");
+      const tabB = document.getElementById("tabB");
+      const tabC = document.getElementById("tabC");
+      const tabD = document.getElementById("tabD");
 
       const tagEmojiEl = document.getElementById("tagEmoji");
       const tagEl = document.getElementById("tag");
@@ -144,13 +215,18 @@
       const breathPhaseEl = document.getElementById("breathPhase");
       const breathCountInsideEl = document.getElementById("breathCountInside");
 
+      const videoWrapEl = document.getElementById("videoWrap");
+      const goalVideoEl = document.getElementById("goalVideo");
+
       const nextBottomBtn = document.getElementById("nextBottom");
       const soundBtn = document.getElementById("sound");
       const hideBtn = document.getElementById("hide");
 
       const bg = document.getElementById("bg");
-      const chime = document.getElementById("chime");
 
+      // -----------------------
+      // Helpers
+      // -----------------------
       function showUI() { card.classList.add("show"); bar.classList.add("show"); }
       function hideUI() { card.classList.remove("show"); bar.classList.remove("show"); }
 
@@ -169,7 +245,7 @@
       }
 
       function updateSoundButton() {
-        soundBtn.textContent = soundOn ? "Sound: Off" : "Sound: On";
+        soundBtn.textContent = soundOn ? "Sound: On" : "Sound: Off";
       }
 
       function setNextEnabled(enabled) {
@@ -179,6 +255,7 @@
       }
 
       async function unlockAudioOnce() {
+        // iOS unlock trick, does not start loop for real
         bg.volume = 0.01;
         await bg.play();
         bg.pause();
@@ -187,21 +264,9 @@
         audioUnlocked = true;
       }
 
-      // ✅ FIX: prevent chime stacking on itself
-      function playSoftChime() {
-        if (!soundOn || !audioUnlocked) return;
-
-        chime.volume = 0.20;
-
-        // stop any current chime, then restart clean
-        try {
-          chime.pause();
-          chime.currentTime = 0;
-        } catch (_) {}
-
-        chime.play().catch(() => {});
-      }
-
+      // -----------------------
+      // Relax (Target 0 only)
+      // -----------------------
       function stopRelax() {
         if (relax.timer) clearInterval(relax.timer);
         relax.timer = null;
@@ -233,10 +298,10 @@
       function tickRelax() {
         if (relax.phase === "inhale") {
           if (relax.step < 4) relax.step += 1;
-          else { relax.phase = "exhale"; relax.step = 3; playSoftChime(); }
+          else { relax.phase = "exhale"; relax.step = 3; }
         } else {
           if (relax.step > 1) relax.step -= 1;
-          else { relax.phase = "inhale"; relax.step = 2; playSoftChime(); }
+          else { relax.phase = "inhale"; relax.step = 2; }
         }
         applyRelaxVisual();
       }
@@ -250,31 +315,38 @@
         breathCountInsideEl.classList.remove("hidden");
         breathCircleEl.classList.add("running");
         applyRelaxVisual();
-        playSoftChime();
 
         relax.timer = setInterval(() => tickRelax(), 1000);
       }
 
       function toggleRelax() { if (relax.running) stopRelax(); else startRelax(); }
 
-      function setMode(newMode) {
-        mode = newMode;
-        tabQuestions.classList.toggle("active", mode === "questions");
-        tabRelax.classList.toggle("active", mode === "relax");
-        tabGuide.classList.toggle("active", mode === "guide");
-        render();
-      }
+      // -----------------------
+      // Rendering: Target 0
+      // -----------------------
+      function renderT0() {
+        // tabs for Target 0
+        tabA.textContent = "Questions";
+        tabB.textContent = "Relax";
+        tabC.textContent = "Why";
+        tabD.style.display = "none";
 
-      function render() {
-        if (mode === "questions") {
+        // show sound button for target 0
+        soundBtn.style.display = "inline-block";
+
+        // hide video UI for target 0
+        videoWrapEl.style.display = "none";
+        if (goalVideoEl) { try { goalVideoEl.pause(); } catch (_) {} }
+
+        if (mode === "t0_questions") {
           stopRelax();
 
-          const c = questionCards[qIndex];
+          const c = T0_questionCards[qIndex];
           tagEmojiEl.textContent = c.emoji;
           tagEl.textContent = c.cat;
 
           countEl.style.display = "inline";
-          countEl.textContent = `${qIndex + 1}/${questionCards.length}`;
+          countEl.textContent = `${qIndex + 1}/${T0_questionCards.length}`;
 
           promptHelpEl.style.display = "block";
           relaxUIEl.style.display = "none";
@@ -283,14 +355,14 @@
           fadeSet(whyLineEl, c.why);
           fadeSet(starterEl, c.starter);
 
-          renderDots(qIndex, questionCards.length);
+          renderDots(qIndex, T0_questionCards.length);
 
           setNextEnabled(true);
           nextBottomBtn.textContent = "Next";
           return;
         }
 
-        if (mode === "relax") {
+        if (mode === "t0_relax") {
           tagEmojiEl.textContent = "🌿";
           tagEl.textContent = "Relaxation exercise";
 
@@ -306,6 +378,7 @@
           return;
         }
 
+        // t0_why
         stopRelax();
 
         tagEmojiEl.textContent = "";
@@ -315,108 +388,229 @@
         promptHelpEl.style.display = "none";
         relaxUIEl.style.display = "none";
 
-        fadeSet(contentEl, guideText);
+        fadeSet(contentEl, T0_guideText);
         dotsEl.innerHTML = "";
 
         setNextEnabled(false);
         nextBottomBtn.textContent = "Next";
       }
 
-      function nextQuestion() {
-        qIndex = (qIndex + 1) % questionCards.length;
-        render();
+      // -----------------------
+      // Rendering: Target 1 (new)
+      // -----------------------
+      function renderT1() {
+        // tabs for Target 1
+        tabA.textContent = "Welcome";
+        tabB.textContent = "Goal setting";
+        tabC.textContent = "Why";
+        tabD.textContent = "Video";
+        tabD.style.display = "inline-block";
+
+        // hide sound button for target 1
+        soundBtn.style.display = "none";
+
+        // hide relax & promptHelp for target 1 always
+        stopRelax();
+        relaxUIEl.style.display = "none";
+        promptHelpEl.style.display = "none";
+
+        // no dots except months
+        if (mode === "t1_welcome") {
+          tagEmojiEl.textContent = "✨";
+          tagEl.textContent = "Start here";
+
+          countEl.style.display = "none";
+          videoWrapEl.style.display = "none";
+          if (goalVideoEl) { try { goalVideoEl.pause(); } catch (_) {} }
+
+          fadeSet(contentEl, T1_welcomeText);
+          dotsEl.innerHTML = "";
+
+          setNextEnabled(false);
+          nextBottomBtn.textContent = "Next";
+          return;
+        }
+
+        if (mode === "t1_goals") {
+          tagEmojiEl.textContent = "📅";
+          tagEl.textContent = T1_months[monthIndex];
+
+          countEl.style.display = "inline";
+          countEl.textContent = `${monthIndex + 1}/${T1_months.length}`;
+
+          videoWrapEl.style.display = "none";
+          if (goalVideoEl) { try { goalVideoEl.pause(); } catch (_) {} }
+
+          fadeSet(contentEl, monthPrompt(T1_months[monthIndex]));
+          renderDots(monthIndex, T1_months.length);
+
+          setNextEnabled(true);
+          nextBottomBtn.textContent = "Next month";
+          return;
+        }
+
+        if (mode === "t1_video") {
+          tagEmojiEl.textContent = "🎬";
+          tagEl.textContent = "Video";
+
+          countEl.style.display = "none";
+
+          // show video
+          videoWrapEl.style.display = "block";
+          fadeSet(contentEl, "Watch this short clip to set the mood and begin.");
+
+          dotsEl.innerHTML = "";
+          setNextEnabled(false);
+          nextBottomBtn.textContent = "Next";
+          return;
+        }
+
+        // t1_why
+        tagEmojiEl.textContent = "🧠";
+        tagEl.textContent = "Why";
+
+        countEl.style.display = "none";
+        videoWrapEl.style.display = "none";
+        if (goalVideoEl) { try { goalVideoEl.pause(); } catch (_) {} }
+
+        fadeSet(contentEl, T1_whyText);
+        dotsEl.innerHTML = "";
+
+        setNextEnabled(false);
+        nextBottomBtn.textContent = "Next";
       }
 
-      function prevQuestion() {
-        qIndex = (qIndex - 1 + questionCards.length) % questionCards.length;
-        render();
+      function setTabsActive(a, b, c, d) {
+        tabA.classList.toggle("active", a);
+        tabB.classList.toggle("active", b);
+        tabC.classList.toggle("active", c);
+        tabD.classList.toggle("active", d);
       }
 
-      function setupSwipe() {
-        const SWIPE_MIN_PX = 45;
-        const SWIPE_MAX_Y = 60;
-
-        let startX = 0;
-        let startY = 0;
-        let tracking = false;
-
-        const swipeArea = card;
-
-        swipeArea.addEventListener(
-          "touchstart",
-          (e) => {
-            if (mode !== "questions") return;
-            if (!card.classList.contains("show")) return;
-
-            const t = e.touches[0];
-            startX = t.clientX;
-            startY = t.clientY;
-            tracking = true;
-          },
-          { passive: true }
-        );
-
-        swipeArea.addEventListener(
-          "touchend",
-          (e) => {
-            if (mode !== "questions") return;
-            if (!tracking) return;
-            tracking = false;
-
-            const t = e.changedTouches[0];
-            const dx = t.clientX - startX;
-            const dy = t.clientY - startY;
-
-            if (Math.abs(dy) > SWIPE_MAX_Y) return;
-
-            if (dx <= -SWIPE_MIN_PX) nextQuestion();
-            else if (dx >= SWIPE_MIN_PX) prevQuestion();
-          },
-          { passive: true }
-        );
+      function render() {
+        if (activeTarget === 1) {
+          // active tab style
+          setTabsActive(mode === "t1_welcome", mode === "t1_goals", mode === "t1_why", mode === "t1_video");
+          renderT1();
+        } else {
+          // default to target 0
+          setTabsActive(mode === "t0_questions", mode === "t0_relax", mode === "t0_why", false);
+          renderT0();
+        }
       }
 
-      updateSoundButton();
-      render();
-      setupSwipe();
+      // -----------------------
+      // Target switching
+      // -----------------------
+      function onTargetFound(targetIndex) {
+        const now = Date.now();
+        if (now - lastFoundAt[targetIndex] < 1200) return;
+        lastFoundAt[targetIndex] = now;
 
-      marker.addEventListener("targetFound", () => {
         showUI();
 
-        if (!openedOnce) {
-          openedOnce = true;
+        if (activeTarget === targetIndex) return;
 
-          // ✅ FIX: also prevent chime stacking here
-          if (soundOn && audioUnlocked) {
-            chime.volume = 0.22;
-            try {
-              chime.pause();
-              chime.currentTime = 0;
-            } catch (_) {}
-            chime.play().catch(() => {});
+        activeTarget = targetIndex;
+
+        if (activeTarget === 1) {
+          introInstrEl.textContent = "Scan your SECOND symbol";
+          // default mode for target 1
+          mode = "t1_welcome";
+          monthIndex = 0;
+
+          // stop bg if it was playing (since target 1 has no sound option)
+          if (soundOn) {
+            soundOn = false;
+            updateSoundButton();
+            bg.pause();
           }
+        } else {
+          introInstrEl.textContent = "Scan a symbol in your journal";
+          // default mode for target 0
+          mode = "t0_questions";
+          qIndex = 0;
         }
-      });
 
-      tabQuestions.onclick = () => { setMode("questions"); showUI(); };
-      tabRelax.onclick = () => { setMode("relax"); showUI(); };
-      tabGuide.onclick = () => { setMode("guide"); showUI(); };
+        render();
+      }
 
-      nextBottomBtn.onclick = () => { showUI(); if (mode === "questions") nextQuestion(); };
-      breathTapBtn.onclick = () => { showUI(); if (mode === "relax") toggleRelax(); };
+      marker0.addEventListener("targetFound", () => onTargetFound(0));
+      marker1.addEventListener("targetFound", () => onTargetFound(1));
+
+      // IMPORTANT: we do NOT hide UI on targetLost.
+      // Panel stays visible until user presses Hide.
+
+      // -----------------------
+      // Interactions
+      // -----------------------
+      tabA.onclick = () => {
+        showUI();
+        if (activeTarget === 1) mode = "t1_welcome";
+        else mode = "t0_questions";
+        render();
+      };
+
+      tabB.onclick = () => {
+        showUI();
+        if (activeTarget === 1) mode = "t1_goals";
+        else mode = "t0_relax";
+        render();
+      };
+
+      tabC.onclick = () => {
+        showUI();
+        if (activeTarget === 1) mode = "t1_why";
+        else mode = "t0_why";
+        render();
+      };
+
+      tabD.onclick = () => {
+        showUI();
+        if (activeTarget === 1) {
+          mode = "t1_video";
+          render();
+        }
+      };
+
+      nextBottomBtn.onclick = () => {
+        showUI();
+
+        if (activeTarget === 1) {
+          if (mode === "t1_goals") {
+            monthIndex = (monthIndex + 1) % T1_months.length;
+            render();
+          }
+          return;
+        }
+
+        // target 0 questions next
+        if (mode === "t0_questions") {
+          qIndex = (qIndex + 1) % T0_questionCards.length;
+          render();
+        }
+      };
+
+      breathTapBtn.onclick = () => {
+        showUI();
+        if (activeTarget === 0 && mode === "t0_relax") toggleRelax();
+      };
+
       hideBtn.onclick = () => hideUI();
 
+      // SOUND: Target 0 only (Target 1 hides this button)
       soundBtn.onclick = async () => {
+        if (activeTarget === 1) return;
+
         if (!soundOn) {
           if (!audioUnlocked) {
-            try { await unlockAudioOnce(); }
-            catch (e) { console.log(e); return; }
+            try { await unlockAudioOnce(); } catch (e) { console.log(e); return; }
           }
 
           soundOn = true;
           updateSoundButton();
 
-          // ✅ FIX: don't "double start" the same bg
+          // start background ONLY here
           if (bg.paused) bg.play().catch(() => {});
           return;
         }
@@ -425,6 +619,12 @@
         updateSoundButton();
         bg.pause();
       };
+
+      // -----------------------
+      // Init
+      // -----------------------
+      updateSoundButton();
+      render();
     </script>
   </body>
 </html>
