@@ -25,7 +25,7 @@
       <div class="card-top">
         <div class="segmented">
           <button id="tabA" class="seg active">Questions</button>
-          <button id="tabB" class="seg">Relax</button>
+          <button id="tabB" class="seg">Practice</button>
           <button id="tabC" class="seg">Why</button>
           <button id="tabD" class="seg" style="display:none;">Video</button>
         </div>
@@ -41,7 +41,7 @@
 
       <p id="content" class="question"></p>
 
-      <!-- For Target 0 questions help -->
+      <!-- For questions help -->
       <div id="promptHelp" class="prompt-help">
         <div class="help-grid">
           <div class="help-col">
@@ -55,7 +55,7 @@
         </div>
       </div>
 
-      <!-- For Target 0 relax -->
+      <!-- Relax UI (breathing) -->
       <div id="relaxUI" class="relax-ui">
         <div class="breath">
           <button id="breathTap" class="breath-tap" aria-label="Tap the circle to start or stop">
@@ -73,7 +73,7 @@
         <div class="breath-hint">Tap again to stop.</div>
       </div>
 
-      <!-- For Target 1 video -->
+      <!-- Video -->
       <div id="videoWrap" class="video-wrap" style="display:none;">
         <video id="goalVideo" class="video" controls playsinline preload="metadata">
           <source src="/media/clip.mp4" type="video/mp4" />
@@ -95,7 +95,7 @@
       vr-mode-ui="enabled: false"
       device-orientation-permission-ui="enabled: true"
     >
-      <!-- Target 0 -->
+      <!-- 13 Targets: 0..12 -->
       <a-entity id="marker0" mindar-image-target="targetIndex: 0">
         <a-sphere
           position="0 0.2 0"
@@ -107,7 +107,6 @@
         ></a-sphere>
       </a-entity>
 
-      <!-- Target 1 -->
       <a-entity id="marker1" mindar-image-target="targetIndex: 1">
         <a-sphere
           position="0 0.2 0"
@@ -119,75 +118,291 @@
         ></a-sphere>
       </a-entity>
 
+      <a-entity id="marker2"  mindar-image-target="targetIndex: 2"></a-entity>
+      <a-entity id="marker3"  mindar-image-target="targetIndex: 3"></a-entity>
+      <a-entity id="marker4"  mindar-image-target="targetIndex: 4"></a-entity>
+      <a-entity id="marker5"  mindar-image-target="targetIndex: 5"></a-entity>
+      <a-entity id="marker6"  mindar-image-target="targetIndex: 6"></a-entity>
+      <a-entity id="marker7"  mindar-image-target="targetIndex: 7"></a-entity>
+      <a-entity id="marker8"  mindar-image-target="targetIndex: 8"></a-entity>
+      <a-entity id="marker9"  mindar-image-target="targetIndex: 9"></a-entity>
+      <a-entity id="marker10" mindar-image-target="targetIndex: 10"></a-entity>
+      <a-entity id="marker11" mindar-image-target="targetIndex: 11"></a-entity>
+      <a-entity id="marker12" mindar-image-target="targetIndex: 12"></a-entity>
+
       <a-camera></a-camera>
     </a-scene>
 
-    <!-- ONE audio only (Target 0 only uses this) -->
+    <!-- ONE audio file, used everywhere -->
     <audio id="bg" src="/audio/ambient.mp3" loop></audio>
 
     <script>
-      // -----------------------
-      // TARGET 0 (your original content)
-      // -----------------------
+      // ---------------------------------------------------------
+      // TARGET 0 (January) KEEP your questions, but make "Try this" book-friendly + more scientific Why
+      // ---------------------------------------------------------
+      const T0_introText =
+        "January\n\nThe New Year is a chance to reset.\nNew intentions. New outcomes. Small steps that last.\n\nTap Next to begin.\nOr tap Relax to calm your body first.";
+
       const T0_questionCards = [
-        { cat: "Mood", emoji: "💗", q: "Name one small moment that felt calm today.", why: "This trains your attention toward safety and ease.", starter: "Start with: “One calm moment was…”" },
-        { cat: "Letting go", emoji: "🍃", q: "What is one thing you want to release right now?", why: "Naming it can lower pressure in your mind and body.", starter: "Start with: “I can release…”" },
-        { cat: "Energy", emoji: "⚡", q: "What gave you energy today?", why: "You notice what refuels you so you can repeat it.", starter: "Start with: “I felt energy when…”" }
+        { cat: "Mood", emoji: "💗", q: "Name one small moment that felt calm today.", why: "Noticing calm trains attention toward safety and ease.", starter: "Write in your journal: “One calm moment was…”" },
+        { cat: "Letting go", emoji: "🍃", q: "What is one thing you want to release right now?", why: "Externalizing worries can reduce mental pressure and rumination.", starter: "Write in your journal: “I can release…”" },
+        { cat: "Energy", emoji: "⚡", q: "What gave you energy today?", why: "Tracking refuel moments helps you repeat them on purpose.", starter: "Write in your journal: “I felt energy when…”" }
       ];
 
       const T0_guideText =
-        "Why do we reflect?\n\nReflecting helps you notice patterns, feelings, and needs. Writing turns thoughts into something you can see.\n\nIf writing feels difficult today, try Relax first.";
+        "Why do we reflect?\n\nWriting helps organize thoughts and reduce mental clutter. Expressive writing is linked to reduced stress and improved emotional processing over time. (Pennebaker, 1997; Frattaroli, 2006; Klein & Boals, 2001)\n\nWhy Relax helps\n\nSlow breathing can support the body’s calming response and reduce stress arousal. (Jerath et al., 2006; Lehrer & Gevirtz, 2014)\n\nIf writing feels difficult today, try Relax first — then answer one question in your journal.";
 
-      // -----------------------
-      // TARGET 1 (new, different experience)
-      // -----------------------
-      const T1_welcomeText =
-        "Welcome to ReflectBook AR.\n\nA new journey begins.\n\nUse the stickers in your journal to stay focused and intentional throughout the year.";
+      // ---------------------------------------------------------
+      // TARGET 1 (Landing) Tabs: Welcome -> Video -> Why
+      // (No “see how it works”)
+      // ---------------------------------------------------------
+      const landing = {
+        welcome:
+          "Welcome to Reflect Journal AR.\n\nWhether you are new to journaling, or you want a better way to stay consistent this year, you are in the right place.\n\nScan the symbols in your journal.\nEach month unlocks questions, a small practice, and a short explanation.\n\nTap Video to learn about the benefits of journaling.",
+        video:
+          "Tap play to watch.\nThis video explains the benefits of journaling.\n\nWhen you’re done, scan January to begin.",
+        why:
+          "Why journaling helps\n\n1) It reduces mental load.\nWriting can reduce rumination and help organize thoughts. (Pennebaker, 1997; Klein & Boals, 2001)\n\n2) It improves emotional clarity.\nNaming feelings (affect labeling) can reduce emotional intensity. (Lieberman et al., 2007)\n\n3) It supports follow-through.\nSpecific plans (“if-then”, “when/where/how”) increase goal completion. (Gollwitzer, 1999)\n\n4) It builds self-trust.\nRecording small wins strengthens self-efficacy. (Bandura, 1997)"
+      };
 
-      const T1_whyText =
-        "Why goal setting?\n\nGoals help you choose your direction.\nThey make your progress visible.\nThey build confidence through small wins.";
-
-      // You wanted months (Jan..Dec) as the main content for Goal setting.
-      const T1_months = [
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December"
+      // ---------------------------------------------------------
+      // MONTH TARGETS (2..12) February..December
+      // IMPORTANT: Keeping your original monthly reflection questions (cards)
+      // Updates: practice text is book-friendly + short optional recs + more scientific Why citations
+      // ---------------------------------------------------------
+      const months = [
+        {
+          name: "February",
+          intro:
+            "February\n\nAfter the rush of January, motivation can dip.\nThis month is about focus: choose one priority and protect your time.\n\nTap Next to begin.",
+          theme: { cat: "Focus", emoji: "🎯" },
+          cards: [
+            { cat: "Focus", emoji: "🎯", q: "What is one thing that deserves your attention this month?", why: "Choosing one priority reduces decision fatigue and overwhelm.", starter: "Write in your journal: “This month I focus on…”" },
+            { cat: "Boundaries", emoji: "🛡️", q: "Where do you need a simple boundary to protect your time?", why: "Boundaries reduce overload and support consistency.", starter: "Write in your journal: “A boundary I need is…”" },
+            { cat: "Momentum", emoji: "🔥", q: "What is one small step you can repeat 3 times this week?", why: "Repeating a small action builds automaticity over time.", starter: "Write in your journal: “My repeatable step is…”" }
+          ],
+          practice: {
+            type: "plan",
+            title: "3 minute focus plan",
+            text:
+              "1) Choose ONE priority.\n2) Remove ONE distraction.\n3) Start for 10 minutes.\n\nWrite in your journal: “My one priority today is…”\nOptional: Read 2 pages of Deep Work (Cal Newport)."
+          },
+          why:
+            "Why February focus matters\n\nReducing active priorities lowers cognitive load and decision fatigue. (Baumeister et al., 1998)\nPlanning in an if/when format improves follow-through. (Gollwitzer, 1999)"
+        },
+        {
+          name: "March",
+          intro:
+            "March\n\nThis month is confidence and courage.\nConfidence grows from evidence — small wins you can point to.\n\nTap Next to begin.",
+          theme: { cat: "Confidence", emoji: "💪" },
+          cards: [
+            { cat: "Confidence", emoji: "💪", q: "What did you do recently that you are underestimating?", why: "Noticing wins strengthens self-efficacy.", starter: "Write in your journal: “I’m underestimating…”" },
+            { cat: "Courage", emoji: "🦁", q: "What is one thing you are avoiding because it feels uncomfortable?", why: "Small approach steps reduce avoidance over time.", starter: "Write in your journal: “One small brave step is…”" },
+            { cat: "Support", emoji: "🤝", q: "Who can support you this month and how exactly?", why: "Specific support increases follow-through.", starter: "Write in your journal: “I’ll ask ___ for ___.”" }
+          ],
+          practice: {
+            type: "book",
+            title: "Book or quote anchor",
+            text:
+              "Pick one line (quote/lyric) to carry this month.\n\nWrite it in your journal.\nThen write: “If I believed this, I would…”\nOptional: Atomic Habits (James Clear) — 1 small chapter."
+          },
+          why:
+            "Why confidence grows from reflection\n\nSelf-efficacy strengthens when you record evidence of progress. (Bandura, 1997)\nApproach-based steps reduce avoidance patterns. (Exposure principles; Craske et al., 2014)"
+        },
+        {
+          name: "April",
+          intro:
+            "April\n\nThis month is energy.\nNotice what drains you and what refuels you.\nSmall resets matter.\n\nTap Next to begin.",
+          theme: { cat: "Energy", emoji: "⚡" },
+          cards: [
+            { cat: "Energy", emoji: "⚡", q: "What drains you the most lately?", why: "Naming drains helps you protect your energy.", starter: "Write in your journal: “My biggest drain is…”" },
+            { cat: "Refuel", emoji: "🌿", q: "What refuels you in under 10 minutes?", why: "Small refuels are easier to repeat consistently.", starter: "Write in your journal: “A quick refuel is…”" },
+            { cat: "Body", emoji: "🫧", q: "What is your body asking for this week?", why: "Body awareness supports self-regulation.", starter: "Write in your journal: “My body needs…”" }
+          ],
+          practice: {
+            type: "breath",
+            title: "Nervous system reset",
+            text:
+              "Tap the circle and follow the breath.\nInhale as it expands, exhale as it contracts.\n\nStop when you feel 5% calmer.\nWrite in your journal: “I feel calmer when…”\nOptional: 5-minute walk outside after."
+          },
+          why:
+            "Why April energy practices help\n\nSlow breathing can reduce stress arousal and improve calm attention. (Jerath et al., 2006; Lehrer & Gevirtz, 2014)\nSelf-monitoring supports behavior change. (Michie et al., 2009)"
+        },
+        {
+          name: "May",
+          intro:
+            "May\n\nThis month is growth.\nSlow improvement is real improvement.\n\nTap Next to begin.",
+          theme: { cat: "Growth", emoji: "🌱" },
+          cards: [
+            { cat: "Growth", emoji: "🌱", q: "What is one area where you want to get better, slowly?", why: "Sustainable change is built in small steps.", starter: "Write in your journal: “I want to grow in…”" },
+            { cat: "Learning", emoji: "📚", q: "What did you learn recently that surprised you?", why: "Surprise can strengthen learning and memory.", starter: "Write in your journal: “I learned that…”" },
+            { cat: "Patience", emoji: "🕯️", q: "Where do you need more patience with yourself?", why: "Self-compassion supports long-term motivation.", starter: "Write in your journal: “I can be patient about…”" }
+          ],
+          practice: {
+            type: "song",
+            title: "Song mood check",
+            text:
+              "Pick a song that matches your mood.\nListen for 30 seconds.\n\nWrite in your journal:\n1) The emotion is…\n2) I need…\n3) One small action today is…\nOptional: 2 pages of Mindset (Carol Dweck)."
+          },
+          why:
+            "Why May growth reflection works\n\nNaming emotions (affect labeling) is linked to reduced emotional reactivity. (Lieberman et al., 2007)\nSelf-compassion is associated with resilience and motivation. (Neff, 2003)"
+        },
+        {
+          name: "June",
+          intro:
+            "June\n\nHalfway through the year, balance matters.\nSimplify your priorities and protect your time.\n\nTap Next to begin.",
+          theme: { cat: "Balance", emoji: "⚖️" },
+          cards: [
+            { cat: "Balance", emoji: "⚖️", q: "What feels out of balance right now?", why: "Awareness is the first step to adjustment.", starter: "Write in your journal: “I feel imbalance in…”" },
+            { cat: "Time", emoji: "⏳", q: "Where does your time leak the most?", why: "Time leaks are often hidden habits.", starter: "Write in your journal: “My time leak is…”" },
+            { cat: "Yes and No", emoji: "✅", q: "What do you need to say yes to, and what to say no to?", why: "Clear choices reduce stress and regret.", starter: "Write in your journal: “Yes to…, no to…”" }
+          ],
+          practice: {
+            type: "plan",
+            title: "Two list reset",
+            text:
+              "In your journal, write:\nList A: Must do (max 3)\nList B: Can wait\n\nDo 5 minutes on one item from A.\nOptional: phone in another room for 10 minutes."
+          },
+          why:
+            "Why June balance matters\n\nReducing the number of active goals lowers overload. (Baumeister et al., 1998)\nSmall starts reduce avoidance. (Behavioral activation; Martell et al., 2001)"
+        },
+        {
+          name: "July",
+          intro:
+            "July\n\nThis month is joy and connection.\nSmall light moments help your nervous system feel safer.\n\nTap Next to begin.",
+          theme: { cat: "Joy", emoji: "☀️" },
+          cards: [
+            { cat: "Joy", emoji: "☀️", q: "What felt light recently, even for one minute?", why: "Savoring small positives supports resilience.", starter: "Write in your journal: “A light moment was…”" },
+            { cat: "People", emoji: "👥", q: "Who makes you feel more like yourself?", why: "Connection supports well-being and coping.", starter: "Write in your journal: “I feel like myself with…”" },
+            { cat: "Play", emoji: "🎈", q: "What playful thing do you miss?", why: "Play helps recovery and stress relief.", starter: "Write in your journal: “I miss…”" }
+          ],
+          practice: {
+            type: "book",
+            title: "Joy list (tiny)",
+            text:
+              "In your journal, list 10 tiny joys.\nCircle one and do it today.\nOptional: The Happiness Advantage (Shawn Achor) — 1 idea."
+          },
+          why:
+            "Why joy helps\n\nPositive emotions can broaden attention and build coping resources. (Fredrickson, 2001)\nSocial connection is linked to better health outcomes. (Holt-Lunstad et al., 2010)"
+        },
+        {
+          name: "August",
+          intro:
+            "August\n\nThis month is recharge.\nRest is recovery — not failure.\n\nTap Next to begin.",
+          theme: { cat: "Recharge", emoji: "🌊" },
+          cards: [
+            { cat: "Recharge", emoji: "🌊", q: "Where do you feel tired, mentally or physically?", why: "Naming fatigue helps you respond instead of push.", starter: "Write in your journal: “I feel tired in…”" },
+            { cat: "Rest", emoji: "🛌", q: "What kind of rest do you need most (sleep, silence, fun, distance)?", why: "Different tired needs different rest.", starter: "Write in your journal: “I need rest that is…”" },
+            { cat: "Permission", emoji: "🕊️", q: "What do you need to give yourself permission to stop doing?", why: "Letting go creates space for recovery.", starter: "Write in your journal: “I give myself permission to…”" }
+          ],
+          practice: {
+            type: "breath",
+            title: "Downshift breathing",
+            text:
+              "Tap the circle.\nDo 5 slow rounds.\n\nWrite in your journal: “What feels 5% easier now?”\nOptional: 10 minutes with no screens."
+          },
+          why:
+            "Why August recharge helps\n\nBreathing practices can support downshifting arousal. (Lehrer & Gevirtz, 2014)\nRecovery protects against burnout. (Maslach & Leiter, 2016)"
+        },
+        {
+          name: "September",
+          intro:
+            "September\n\nThis month is structure.\nSimple routines make life easier.\n\nTap Next to begin.",
+          theme: { cat: "Structure", emoji: "🧩" },
+          cards: [
+            { cat: "Structure", emoji: "🧩", q: "What routine would make your days easier?", why: "Routines reduce mental effort.", starter: "Write in your journal: “A helpful routine is…”" },
+            { cat: "Start", emoji: "🚪", q: "What do you want to start again after summer?", why: "Restarts work best when they are simple.", starter: "Write in your journal: “I will restart…”" },
+            { cat: "Friction", emoji: "🧼", q: "What creates friction in your day that you can remove?", why: "Removing friction beats forcing motivation.", starter: "Write in your journal: “I can remove…”" }
+          ],
+          practice: {
+            type: "plan",
+            title: "If–Then plan",
+            text:
+              "In your journal, write:\nIf ____ happens,\nThen I will ____.\n\nKeep it small.\nOptional: Tiny Habits (BJ Fogg) — 1 technique."
+          },
+          why:
+            "Why September structure works\n\nImplementation intentions increase goal completion by linking cues to actions. (Gollwitzer, 1999)\nReducing friction supports habit formation. (Fogg, 2019)"
+        },
+        {
+          name: "October",
+          intro:
+            "October\n\nThis month is letting go.\nRelease what is heavy and choose what helps.\n\nTap Next to begin.",
+          theme: { cat: "Letting go", emoji: "🍂" },
+          cards: [
+            { cat: "Letting go", emoji: "🍂", q: "What are you holding that is too heavy now?", why: "Naming it can reduce rumination.", starter: "Write in your journal: “I am carrying…”" },
+            { cat: "Control", emoji: "🧿", q: "What can you control this week, and what can you not?", why: "Separating control reduces anxiety.", starter: "Write in your journal: “I can control…, I cannot control…”" },
+            { cat: "Self respect", emoji: "🪞", q: "What choice would be self respect right now?", why: "Self-respect choices build stable confidence.", starter: "Write in your journal: “Self-respect looks like…”" }
+          ],
+          practice: {
+            type: "song",
+            title: "Release ritual (2 minutes)",
+            text:
+              "In your journal, write:\n“What I release is…”\n“What I choose instead is…”\n\nOptional: tear a scrap page and throw it away (symbolic)."
+          },
+          why:
+            "Why letting go is healthy\n\nExpressive writing can reduce rumination and stress symptoms. (Pennebaker, 1997; Frattaroli, 2006)\nReappraisal supports emotional regulation. (Gross, 1998)"
+        },
+        {
+          name: "November",
+          intro:
+            "November\n\nThis month is gratitude.\nSmall appreciation can make your mind feel steadier.\n\nTap Next to begin.",
+          theme: { cat: "Gratitude", emoji: "🤍" },
+          cards: [
+            { cat: "Gratitude", emoji: "🤍", q: "What is one small thing you appreciate today?", why: "Gratitude shifts attention toward resources.", starter: "Write in your journal: “Today I appreciate…”" },
+            { cat: "Meaning", emoji: "🕯️", q: "What mattered to you this month?", why: "Meaning supports resilience during stress.", starter: "Write in your journal: “What mattered was…”" },
+            { cat: "People", emoji: "💌", q: "Who would you thank, and for what exactly?", why: "Specific gratitude strengthens relationships.", starter: "Write in your journal: “Thank you for…”" }
+          ],
+          practice: {
+            type: "book",
+            title: "One message draft",
+            text:
+              "In your journal, draft a short thank-you message.\nYou do not have to send it.\n\nOptional: send it if it feels safe.\nOptional: Thanks! (Robert Emmons) — 1 idea."
+          },
+          why:
+            "Why gratitude supports mental health\n\nGratitude practices are linked to improved well-being in studies. (Emmons & McCullough, 2003)\nGratitude can strengthen social bonds. (Algoe, 2012)"
+        },
+        {
+          name: "December",
+          intro:
+            "December\n\nThis month is closure.\nReview the year. Keep what helped. Release what didn’t.\n\nTap Next to begin.",
+          theme: { cat: "Closure", emoji: "🧊" },
+          cards: [
+            { cat: "Closure", emoji: "🧊", q: "What are you proud of from this year, even if it was small?", why: "Pride builds self-trust and motivation.", starter: "Write in your journal: “I am proud that I…”" },
+            { cat: "Lessons", emoji: "📖", q: "What did this year teach you about yourself?", why: "Lessons turn experience into meaning.", starter: "Write in your journal: “This year taught me…”" },
+            { cat: "Next year", emoji: "✨", q: "What do you want to carry into next year?", why: "Values guide better decisions.", starter: "Write in your journal: “I carry…”" }
+          ],
+          practice: {
+            type: "plan",
+            title: "Year review (short)",
+            text:
+              "In your journal, write 3 lines:\n1) What I improved:\n2) What I release:\n3) What I choose next:\n\nOptional: re-read 2 old entries and underline growth."
+          },
+          why:
+            "Why closure helps the brain\n\nMeaning-making through narrative reflection supports emotional processing. (Pennebaker, 1997)\nReviewing progress supports self-efficacy and motivation. (Bandura, 1997)"
+        }
       ];
 
-      // Each month shows a simple structure you can edit later.
-      function monthPrompt(month) {
-        return (
-          month + " goals\n\n" +
-          "1) One focus for this month:\n" +
-          "2) One habit I want to build:\n" +
-          "3) One thing I will stop doing:\n" +
-          "4) One reward when I try:\n"
-        );
-      }
-
-      // -----------------------
+      // ---------------------------------------------------------
       // STATE
-      // -----------------------
-      let activeTarget = null; // 0 or 1
-      let mode = "t0_questions"; // default mode for target 0
-      let qIndex = 0;
-      let monthIndex = 0;
+      // ---------------------------------------------------------
+      let activeTarget = null; // 0..12
+      let mode = "t0_questions"; // changes per target
+      let qIndex = -1; // -1 = intro screen before questions
 
       // keep panel visible when tracking is lost
-      const lastFoundAt = { 0: 0, 1: 0 };
+      const lastFoundAt = {};
+      for (let i = 0; i < 13; i++) lastFoundAt[i] = 0;
 
-      // relax state (target 0 only)
+      // breathing state
       const relax = { running: false, phase: "inhale", step: 1, timer: null };
 
-      // audio (target 0 only)
+      // audio
       let audioUnlocked = false;
       let soundOn = false;
 
-      // -----------------------
+      // ---------------------------------------------------------
       // DOM
-      // -----------------------
-      const marker0 = document.getElementById("marker0");
-      const marker1 = document.getElementById("marker1");
-
+      // ---------------------------------------------------------
       const introInstrEl = document.getElementById("introInstr");
 
       const card = document.getElementById("card");
@@ -224,9 +439,13 @@
 
       const bg = document.getElementById("bg");
 
-      // -----------------------
+      // markers
+      const markers = [];
+      for (let i = 0; i < 13; i++) markers.push(document.getElementById("marker" + i));
+
+      // ---------------------------------------------------------
       // Helpers
-      // -----------------------
+      // ---------------------------------------------------------
       function showUI() { card.classList.add("show"); bar.classList.add("show"); }
       function hideUI() { card.classList.remove("show"); bar.classList.remove("show"); }
 
@@ -245,8 +464,8 @@
       }
 
       function updateSoundButton() {
-        soundBtn.textContent = soundOn ? "Sound: On" : "Sound: Off";
-      }
+  soundBtn.textContent = soundOn ? "Sound: Off" : "Sound: On";
+}
 
       function setNextEnabled(enabled) {
         nextBottomBtn.disabled = !enabled;
@@ -254,8 +473,12 @@
         nextBottomBtn.setAttribute("aria-disabled", String(!enabled));
       }
 
+      function stopVideo() {
+        videoWrapEl.style.display = "none";
+        try { goalVideoEl.pause(); } catch (_) {}
+      }
+
       async function unlockAudioOnce() {
-        // iOS unlock trick, does not start loop for real
         bg.volume = 0.01;
         await bg.play();
         bg.pause();
@@ -264,9 +487,16 @@
         audioUnlocked = true;
       }
 
-      // -----------------------
-      // Relax (Target 0 only)
-      // -----------------------
+      function setTabsActive(a, b, c, d) {
+        tabA.classList.toggle("active", a);
+        tabB.classList.toggle("active", b);
+        tabC.classList.toggle("active", c);
+        tabD.classList.toggle("active", d);
+      }
+
+      // ---------------------------------------------------------
+      // Breathing
+      // ---------------------------------------------------------
       function stopRelax() {
         if (relax.timer) clearInterval(relax.timer);
         relax.timer = null;
@@ -321,25 +551,38 @@
 
       function toggleRelax() { if (relax.running) stopRelax(); else startRelax(); }
 
-      // -----------------------
-      // Rendering: Target 0
-      // -----------------------
-      function renderT0() {
-        // tabs for Target 0
+      // ---------------------------------------------------------
+      // Render: January (Target 0)
+      // Tabs: Questions | Relax | Why
+      // Intro screen before questions
+      // ---------------------------------------------------------
+      function renderJanuary() {
         tabA.textContent = "Questions";
         tabB.textContent = "Relax";
         tabC.textContent = "Why";
         tabD.style.display = "none";
 
-        // show sound button for target 0
         soundBtn.style.display = "inline-block";
-
-        // hide video UI for target 0
-        videoWrapEl.style.display = "none";
-        if (goalVideoEl) { try { goalVideoEl.pause(); } catch (_) {} }
+        stopVideo();
 
         if (mode === "t0_questions") {
           stopRelax();
+
+          if (qIndex === -1) {
+            tagEmojiEl.textContent = "✨";
+            tagEl.textContent = "January";
+
+            countEl.style.display = "none";
+            promptHelpEl.style.display = "none";
+            relaxUIEl.style.display = "none";
+
+            fadeSet(contentEl, T0_introText);
+            dotsEl.innerHTML = "";
+
+            setNextEnabled(true);
+            nextBottomBtn.textContent = "Next";
+            return;
+          }
 
           const c = T0_questionCards[qIndex];
           tagEmojiEl.textContent = c.emoji;
@@ -370,7 +613,7 @@
           promptHelpEl.style.display = "none";
           relaxUIEl.style.display = "block";
 
-          fadeSet(contentEl, "Follow the circle. Inhale as it expands, exhale as it contracts.");
+          fadeSet(contentEl, "Follow the circle. Inhale as it expands, exhale as it contracts.\n\nOptional: Write in your journal: “I feel calmer when…”");
           dotsEl.innerHTML = "";
 
           setNextEnabled(false);
@@ -378,11 +621,10 @@
           return;
         }
 
-        // t0_why
         stopRelax();
 
-        tagEmojiEl.textContent = "";
-        tagEl.textContent = "Why do we reflect?";
+        tagEmojiEl.textContent = "🧠";
+        tagEl.textContent = "Why";
 
         countEl.style.display = "none";
         promptHelpEl.style.display = "none";
@@ -395,222 +637,274 @@
         nextBottomBtn.textContent = "Next";
       }
 
-      // -----------------------
-      // Rendering: Target 1 (new)
-      // -----------------------
-      function renderT1() {
-        // tabs for Target 1
+      // ---------------------------------------------------------
+      // Render: Landing (Target 1)
+      // Tabs: Welcome | Video | Why
+      // ---------------------------------------------------------
+      function renderLanding() {
         tabA.textContent = "Welcome";
-        tabB.textContent = "Goal setting";
+        tabB.textContent = "Video";
         tabC.textContent = "Why";
-        tabD.textContent = "Video";
-        tabD.style.display = "inline-block";
+        tabD.style.display = "none";
 
-        // hide sound button for target 1
-        soundBtn.style.display = "none";
+        soundBtn.style.display = "inline-block";
 
-        // hide relax & promptHelp for target 1 always
         stopRelax();
         relaxUIEl.style.display = "none";
         promptHelpEl.style.display = "none";
+        dotsEl.innerHTML = "";
+        countEl.style.display = "none";
 
-        // no dots except months
-        if (mode === "t1_welcome") {
+        if (mode === "land_welcome") {
+          stopVideo();
           tagEmojiEl.textContent = "✨";
           tagEl.textContent = "Start here";
-
-          countEl.style.display = "none";
-          videoWrapEl.style.display = "none";
-          if (goalVideoEl) { try { goalVideoEl.pause(); } catch (_) {} }
-
-          fadeSet(contentEl, T1_welcomeText);
-          dotsEl.innerHTML = "";
+          fadeSet(contentEl, landing.welcome);
 
           setNextEnabled(false);
           nextBottomBtn.textContent = "Next";
           return;
         }
 
-        if (mode === "t1_goals") {
-          tagEmojiEl.textContent = "📅";
-          tagEl.textContent = T1_months[monthIndex];
-
-          countEl.style.display = "inline";
-          countEl.textContent = `${monthIndex + 1}/${T1_months.length}`;
-
-          videoWrapEl.style.display = "none";
-          if (goalVideoEl) { try { goalVideoEl.pause(); } catch (_) {} }
-
-          fadeSet(contentEl, monthPrompt(T1_months[monthIndex]));
-          renderDots(monthIndex, T1_months.length);
-
-          setNextEnabled(true);
-          nextBottomBtn.textContent = "Next month";
-          return;
-        }
-
-        if (mode === "t1_video") {
+        if (mode === "land_video") {
           tagEmojiEl.textContent = "🎬";
           tagEl.textContent = "Video";
-
-          countEl.style.display = "none";
-
-          // show video
           videoWrapEl.style.display = "block";
-          fadeSet(contentEl, "Watch this short clip to set the mood and begin.");
+          fadeSet(contentEl, landing.video);
 
-          dotsEl.innerHTML = "";
           setNextEnabled(false);
           nextBottomBtn.textContent = "Next";
           return;
         }
 
-        // t1_why
+        stopVideo();
         tagEmojiEl.textContent = "🧠";
         tagEl.textContent = "Why";
-
-        countEl.style.display = "none";
-        videoWrapEl.style.display = "none";
-        if (goalVideoEl) { try { goalVideoEl.pause(); } catch (_) {} }
-
-        fadeSet(contentEl, T1_whyText);
-        dotsEl.innerHTML = "";
+        fadeSet(contentEl, landing.why);
 
         setNextEnabled(false);
         nextBottomBtn.textContent = "Next";
       }
 
-      function setTabsActive(a, b, c, d) {
-        tabA.classList.toggle("active", a);
-        tabB.classList.toggle("active", b);
-        tabC.classList.toggle("active", c);
-        tabD.classList.toggle("active", d);
+      // ---------------------------------------------------------
+      // Render: Month Targets (2..12)
+      // Tabs: Questions | Practice | Why
+      // Intro screen before questions
+      // ---------------------------------------------------------
+      function renderMonth(targetIndex) {
+        const m = months[targetIndex - 2];
+
+        tabA.textContent = "Questions";
+        tabB.textContent = "Practice";
+        tabC.textContent = "Why";
+        tabD.style.display = "none";
+
+        soundBtn.style.display = "inline-block";
+        stopVideo();
+
+        if (mode === "m_questions") {
+          stopRelax();
+
+          if (qIndex === -1) {
+            tagEmojiEl.textContent = "✨";
+            tagEl.textContent = m.name;
+
+            countEl.style.display = "none";
+            promptHelpEl.style.display = "none";
+            relaxUIEl.style.display = "none";
+
+            fadeSet(contentEl, m.intro || (m.name + "\n\nTap Next to begin."));
+            dotsEl.innerHTML = "";
+
+            setNextEnabled(true);
+            nextBottomBtn.textContent = "Next";
+            return;
+          }
+
+          const c = m.cards[qIndex];
+          tagEmojiEl.textContent = c.emoji;
+          tagEl.textContent = c.cat;
+
+          countEl.style.display = "inline";
+          countEl.textContent = `${qIndex + 1}/${m.cards.length}`;
+
+          promptHelpEl.style.display = "block";
+          relaxUIEl.style.display = "none";
+
+          fadeSet(contentEl, c.q);
+          fadeSet(whyLineEl, c.why);
+          fadeSet(starterEl, c.starter);
+
+          renderDots(qIndex, m.cards.length);
+
+          setNextEnabled(true);
+          nextBottomBtn.textContent = "Next";
+          return;
+        }
+
+        if (mode === "m_practice") {
+          promptHelpEl.style.display = "none";
+          dotsEl.innerHTML = "";
+          countEl.style.display = "none";
+
+          tagEmojiEl.textContent = m.theme.emoji;
+          tagEl.textContent = m.name + " practice";
+
+          if (m.practice.type === "breath") {
+            relaxUIEl.style.display = "block";
+            fadeSet(contentEl, m.practice.title + "\n\n" + m.practice.text);
+            setNextEnabled(false);
+            nextBottomBtn.textContent = "Next";
+            return;
+          }
+
+          stopRelax();
+          relaxUIEl.style.display = "none";
+          fadeSet(contentEl, m.practice.title + "\n\n" + m.practice.text);
+
+          setNextEnabled(false);
+          nextBottomBtn.textContent = "Next";
+          return;
+        }
+
+        stopRelax();
+        promptHelpEl.style.display = "none";
+        relaxUIEl.style.display = "none";
+        dotsEl.innerHTML = "";
+        countEl.style.display = "none";
+
+        tagEmojiEl.textContent = "🧠";
+        tagEl.textContent = m.name + " why";
+        fadeSet(contentEl, m.why);
+
+        setNextEnabled(false);
+        nextBottomBtn.textContent = "Next";
       }
 
       function render() {
-        if (activeTarget === 1) {
-          // active tab style
-          setTabsActive(mode === "t1_welcome", mode === "t1_goals", mode === "t1_why", mode === "t1_video");
-          renderT1();
-        } else {
-          // default to target 0
+        if (activeTarget === 0) {
           setTabsActive(mode === "t0_questions", mode === "t0_relax", mode === "t0_why", false);
-          renderT0();
+          renderJanuary();
+          return;
         }
+
+        if (activeTarget === 1) {
+          setTabsActive(mode === "land_welcome", mode === "land_video", mode === "land_why", false);
+          renderLanding();
+          return;
+        }
+
+        setTabsActive(mode === "m_questions", mode === "m_practice", mode === "m_why", false);
+        renderMonth(activeTarget);
       }
 
-      // -----------------------
+      // ---------------------------------------------------------
       // Target switching
-      // -----------------------
+      // ---------------------------------------------------------
       function onTargetFound(targetIndex) {
         const now = Date.now();
-        if (now - lastFoundAt[targetIndex] < 1200) return;
+        if (now - lastFoundAt[targetIndex] < 900) return;
         lastFoundAt[targetIndex] = now;
 
         showUI();
-
         if (activeTarget === targetIndex) return;
 
         activeTarget = targetIndex;
 
-        if (activeTarget === 1) {
-          introInstrEl.textContent = "Scan your SECOND symbol";
-          // default mode for target 1
-          mode = "t1_welcome";
-          monthIndex = 0;
+        qIndex = -1;
+        stopRelax();
+        stopVideo();
 
-          // stop bg if it was playing (since target 1 has no sound option)
-          if (soundOn) {
-            soundOn = false;
-            updateSoundButton();
-            bg.pause();
-          }
-        } else {
-          introInstrEl.textContent = "Scan a symbol in your journal";
-          // default mode for target 0
+        if (activeTarget === 0) {
+          introInstrEl.textContent = "January";
           mode = "t0_questions";
-          qIndex = 0;
+        } else if (activeTarget === 1) {
+          introInstrEl.textContent = "Welcome";
+          mode = "land_welcome";
+        } else {
+          introInstrEl.textContent = months[activeTarget - 2].name;
+          mode = "m_questions";
         }
 
         render();
       }
 
-      marker0.addEventListener("targetFound", () => onTargetFound(0));
-      marker1.addEventListener("targetFound", () => onTargetFound(1));
+      for (let i = 0; i < 13; i++) {
+        const el = markers[i];
+        if (!el) continue;
+        el.addEventListener("targetFound", () => onTargetFound(i));
+      }
 
-      // IMPORTANT: we do NOT hide UI on targetLost.
-      // Panel stays visible until user presses Hide.
-
-      // -----------------------
+      // ---------------------------------------------------------
       // Interactions
-      // -----------------------
+      // ---------------------------------------------------------
       tabA.onclick = () => {
         showUI();
-        if (activeTarget === 1) mode = "t1_welcome";
-        else mode = "t0_questions";
+        if (activeTarget === 0) mode = "t0_questions";
+        else if (activeTarget === 1) mode = "land_welcome";
+        else mode = "m_questions";
+        qIndex = -1;
         render();
       };
 
       tabB.onclick = () => {
         showUI();
-        if (activeTarget === 1) mode = "t1_goals";
-        else mode = "t0_relax";
+        if (activeTarget === 0) mode = "t0_relax";
+        else if (activeTarget === 1) mode = "land_video";
+        else mode = "m_practice";
         render();
       };
 
       tabC.onclick = () => {
         showUI();
-        if (activeTarget === 1) mode = "t1_why";
-        else mode = "t0_why";
+        if (activeTarget === 0) mode = "t0_why";
+        else if (activeTarget === 1) mode = "land_why";
+        else mode = "m_why";
         render();
-      };
-
-      tabD.onclick = () => {
-        showUI();
-        if (activeTarget === 1) {
-          mode = "t1_video";
-          render();
-        }
       };
 
       nextBottomBtn.onclick = () => {
         showUI();
 
-        if (activeTarget === 1) {
-          if (mode === "t1_goals") {
-            monthIndex = (monthIndex + 1) % T1_months.length;
-            render();
-          }
+        if (activeTarget === 0 && mode === "t0_questions") {
+          if (qIndex === -1) qIndex = 0;
+          else qIndex = (qIndex + 1) % T0_questionCards.length;
+          render();
           return;
         }
 
-        // target 0 questions next
-        if (mode === "t0_questions") {
-          qIndex = (qIndex + 1) % T0_questionCards.length;
+        if (activeTarget >= 2 && mode === "m_questions") {
+          const m = months[activeTarget - 2];
+          if (qIndex === -1) qIndex = 0;
+          else qIndex = (qIndex + 1) % m.cards.length;
           render();
+          return;
         }
       };
 
       breathTapBtn.onclick = () => {
         showUI();
-        if (activeTarget === 0 && mode === "t0_relax") toggleRelax();
+
+        if (activeTarget === 0 && mode === "t0_relax") {
+          toggleRelax();
+          return;
+        }
+
+        if (activeTarget >= 2 && mode === "m_practice") {
+          const m = months[activeTarget - 2];
+          if (m.practice.type === "breath") toggleRelax();
+        }
       };
 
       hideBtn.onclick = () => hideUI();
 
-      // SOUND: Target 0 only (Target 1 hides this button)
       soundBtn.onclick = async () => {
-        if (activeTarget === 1) return;
-
         if (!soundOn) {
           if (!audioUnlocked) {
             try { await unlockAudioOnce(); } catch (e) { console.log(e); return; }
           }
-
           soundOn = true;
           updateSoundButton();
-
-          // start background ONLY here
           if (bg.paused) bg.play().catch(() => {});
           return;
         }
@@ -620,10 +914,16 @@
         bg.pause();
       };
 
-      // -----------------------
+      // ---------------------------------------------------------
       // Init
-      // -----------------------
+      // ---------------------------------------------------------
       updateSoundButton();
+
+      // demo init
+      activeTarget = 0;
+      mode = "t0_questions";
+      qIndex = -1;
+      showUI();
       render();
     </script>
   </body>
