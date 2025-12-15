@@ -96,6 +96,7 @@
       device-orientation-permission-ui="enabled: true"
     >
       <!-- 13 Targets: 0..12 -->
+      <!-- IMPORTANT CHANGE: targetIndex 0 = Landing, targetIndex 1 = January, 2..12 = Feb..Dec -->
       <a-entity id="marker0" mindar-image-target="targetIndex: 0">
         <a-sphere
           position="0 0.2 0"
@@ -138,7 +139,8 @@
 
     <script>
       // ---------------------------------------------------------
-      // TARGET 0 (January) KEEP your questions, but make "Try this" book-friendly + more scientific Why
+      // JANUARY (now TARGET 1)
+      // KEEP your questions, but make "Try this" book-friendly + more scientific Why
       // ---------------------------------------------------------
       const T0_introText =
         "January\n\nThe New Year is a chance to reset.\nNew intentions. New outcomes. Small steps that last.\n\nTap Next to begin.\nOr tap Relax to calm your body first.";
@@ -153,7 +155,8 @@
         "Why do we reflect?\n\nWriting helps organize thoughts and reduce mental clutter. Expressive writing is linked to reduced stress and improved emotional processing over time. (Pennebaker, 1997; Frattaroli, 2006; Klein & Boals, 2001)\n\nWhy Relax helps\n\nSlow breathing can support the body’s calming response and reduce stress arousal. (Jerath et al., 2006; Lehrer & Gevirtz, 2014)\n\nIf writing feels difficult today, try Relax first — then answer one question in your journal.";
 
       // ---------------------------------------------------------
-      // TARGET 1 (Landing) Tabs: Welcome -> Video -> Why
+      // LANDING (now TARGET 0)
+      // Tabs: Welcome -> Video -> Why
       // (No “see how it works”)
       // ---------------------------------------------------------
       const landing = {
@@ -386,7 +389,7 @@
       // STATE
       // ---------------------------------------------------------
       let activeTarget = null; // 0..12
-      let mode = "t0_questions"; // changes per target
+      let mode = "land_welcome"; // changes per target
       let qIndex = -1; // -1 = intro screen before questions
 
       // keep panel visible when tracking is lost
@@ -464,8 +467,8 @@
       }
 
       function updateSoundButton() {
-  soundBtn.textContent = soundOn ? "Sound: Off" : "Sound: On";
-}
+        soundBtn.textContent = soundOn ? "Sound: Off" : "Sound: On";
+      }
 
       function setNextEnabled(enabled) {
         nextBottomBtn.disabled = !enabled;
@@ -552,7 +555,7 @@
       function toggleRelax() { if (relax.running) stopRelax(); else startRelax(); }
 
       // ---------------------------------------------------------
-      // Render: January (Target 0)
+      // Render: January (now Target 1)
       // Tabs: Questions | Relax | Why
       // Intro screen before questions
       // ---------------------------------------------------------
@@ -638,7 +641,7 @@
       }
 
       // ---------------------------------------------------------
-      // Render: Landing (Target 1)
+      // Render: Landing (now Target 0)
       // Tabs: Welcome | Video | Why
       // ---------------------------------------------------------
       function renderLanding() {
@@ -782,15 +785,17 @@
       }
 
       function render() {
+        // TARGET 0 = Landing
         if (activeTarget === 0) {
-          setTabsActive(mode === "t0_questions", mode === "t0_relax", mode === "t0_why", false);
-          renderJanuary();
+          setTabsActive(mode === "land_welcome", mode === "land_video", mode === "land_why", false);
+          renderLanding();
           return;
         }
 
+        // TARGET 1 = January
         if (activeTarget === 1) {
-          setTabsActive(mode === "land_welcome", mode === "land_video", mode === "land_why", false);
-          renderLanding();
+          setTabsActive(mode === "t0_questions", mode === "t0_relax", mode === "t0_why", false);
+          renderJanuary();
           return;
         }
 
@@ -816,11 +821,11 @@
         stopVideo();
 
         if (activeTarget === 0) {
-          introInstrEl.textContent = "January";
-          mode = "t0_questions";
-        } else if (activeTarget === 1) {
           introInstrEl.textContent = "Welcome";
           mode = "land_welcome";
+        } else if (activeTarget === 1) {
+          introInstrEl.textContent = "January";
+          mode = "t0_questions";
         } else {
           introInstrEl.textContent = months[activeTarget - 2].name;
           mode = "m_questions";
@@ -840,8 +845,8 @@
       // ---------------------------------------------------------
       tabA.onclick = () => {
         showUI();
-        if (activeTarget === 0) mode = "t0_questions";
-        else if (activeTarget === 1) mode = "land_welcome";
+        if (activeTarget === 1) mode = "t0_questions";
+        else if (activeTarget === 0) mode = "land_welcome";
         else mode = "m_questions";
         qIndex = -1;
         render();
@@ -849,16 +854,16 @@
 
       tabB.onclick = () => {
         showUI();
-        if (activeTarget === 0) mode = "t0_relax";
-        else if (activeTarget === 1) mode = "land_video";
+        if (activeTarget === 1) mode = "t0_relax";
+        else if (activeTarget === 0) mode = "land_video";
         else mode = "m_practice";
         render();
       };
 
       tabC.onclick = () => {
         showUI();
-        if (activeTarget === 0) mode = "t0_why";
-        else if (activeTarget === 1) mode = "land_why";
+        if (activeTarget === 1) mode = "t0_why";
+        else if (activeTarget === 0) mode = "land_why";
         else mode = "m_why";
         render();
       };
@@ -866,7 +871,8 @@
       nextBottomBtn.onclick = () => {
         showUI();
 
-        if (activeTarget === 0 && mode === "t0_questions") {
+        // January is now target 1
+        if (activeTarget === 1 && mode === "t0_questions") {
           if (qIndex === -1) qIndex = 0;
           else qIndex = (qIndex + 1) % T0_questionCards.length;
           render();
@@ -885,7 +891,8 @@
       breathTapBtn.onclick = () => {
         showUI();
 
-        if (activeTarget === 0 && mode === "t0_relax") {
+        // January is now target 1
+        if (activeTarget === 1 && mode === "t0_relax") {
           toggleRelax();
           return;
         }
@@ -919,9 +926,9 @@
       // ---------------------------------------------------------
       updateSoundButton();
 
-      // demo init
+      // demo init: start on Landing (target 0)
       activeTarget = 0;
-      mode = "t0_questions";
+      mode = "land_welcome";
       qIndex = -1;
       showUI();
       render();
