@@ -21,6 +21,26 @@
       </div>
     </header>
 
+    <!-- Fancy intro banner (shows only before first scan) -->
+    <section id="introBanner" class="intro-banner" aria-label="Intro">
+      <div class="intro-banner-card">
+        <div class="intro-banner-title">ReflectBook AR</div>
+        <div class="intro-banner-sub">
+          Find the symbols in your notebook and scan them with your camera to begin.
+        </div>
+
+        <div class="intro-banner-steps">
+          <div class="step"><span class="dot"></span> Allow camera access</div>
+          <div class="step"><span class="dot"></span> Hold the symbol in good light</div>
+          <div class="step"><span class="dot"></span> Scan in order to navigate</div>
+        </div>
+
+        <button id="introDismiss" class="intro-banner-btn" type="button">
+          Got it
+        </button>
+      </div>
+    </section>
+
     <section id="card" class="card" aria-label="Overlay panel">
       <div class="card-top">
         <div class="segmented">
@@ -41,7 +61,6 @@
 
       <p id="content" class="question"></p>
 
-      <!-- For questions help -->
       <div id="promptHelp" class="prompt-help">
         <div class="help-grid">
           <div class="help-col">
@@ -55,7 +74,6 @@
         </div>
       </div>
 
-      <!-- Relax UI (breathing) -->
       <div id="relaxUI" class="relax-ui">
         <div class="breath">
           <button id="breathTap" class="breath-tap" aria-label="Tap the circle to start or stop">
@@ -73,7 +91,6 @@
         <div class="breath-hint">Tap again to stop.</div>
       </div>
 
-      <!-- Video -->
       <div id="videoWrap" class="video-wrap" style="display:none;">
         <video id="goalVideo" class="video" controls playsinline preload="metadata">
           <source src="/media/clip.mp4" type="video/mp4" />
@@ -96,7 +113,7 @@
       device-orientation-permission-ui="enabled: true"
     >
       <!-- 13 Targets: 0..12 -->
-      <!-- IMPORTANT CHANGE: targetIndex 0 = Landing, targetIndex 1 = January, 2..12 = Feb..Dec -->
+      <!-- IMPORTANT: targetIndex 0 = Landing, targetIndex 1 = January, 2..12 = Feb..Dec -->
       <a-entity id="marker0" mindar-image-target="targetIndex: 0">
         <a-sphere
           position="0 0.2 0"
@@ -134,13 +151,11 @@
       <a-camera></a-camera>
     </a-scene>
 
-    <!-- ONE audio file, used everywhere -->
     <audio id="bg" src="/audio/ambient.mp3" loop></audio>
 
     <script>
       // ---------------------------------------------------------
-      // JANUARY (now TARGET 1)
-      // KEEP your questions, but make "Try this" book-friendly + more scientific Why
+      // JANUARY (TARGET 1)
       // ---------------------------------------------------------
       const T0_introText =
         "January\n\nThe New Year is a chance to reset.\nNew intentions. New outcomes. Small steps that last.\n\nTap Next to begin.\nOr tap Relax to calm your body first.";
@@ -155,9 +170,7 @@
         "Why do we reflect?\n\nWriting helps organize thoughts and reduce mental clutter. Expressive writing is linked to reduced stress and improved emotional processing over time. (Pennebaker, 1997; Frattaroli, 2006; Klein & Boals, 2001)\n\nWhy Relax helps\n\nSlow breathing can support the body’s calming response and reduce stress arousal. (Jerath et al., 2006; Lehrer & Gevirtz, 2014)\n\nIf writing feels difficult today, try Relax first — then answer one question in your journal.";
 
       // ---------------------------------------------------------
-      // LANDING (now TARGET 0)
-      // Tabs: Welcome -> Video -> Why
-      // (No “see how it works”)
+      // LANDING (TARGET 0)
       // ---------------------------------------------------------
       const landing = {
         welcome:
@@ -169,9 +182,7 @@
       };
 
       // ---------------------------------------------------------
-      // MONTH TARGETS (2..12) February..December
-      // IMPORTANT: Keeping your original monthly reflection questions (cards)
-      // Updates: practice text is book-friendly + short optional recs + more scientific Why citations
+      // MONTHS (2..12)
       // ---------------------------------------------------------
       const months = [
         {
@@ -389,17 +400,14 @@
       // STATE
       // ---------------------------------------------------------
       let activeTarget = null; // 0..12
-      let mode = "land_welcome"; // changes per target
-      let qIndex = -1; // -1 = intro screen before questions
+      let mode = "land_welcome";
+      let qIndex = -1;
 
-      // keep panel visible when tracking is lost
       const lastFoundAt = {};
       for (let i = 0; i < 13; i++) lastFoundAt[i] = 0;
 
-      // breathing state
       const relax = { running: false, phase: "inhale", step: 1, timer: null };
 
-      // audio
       let audioUnlocked = false;
       let soundOn = false;
 
@@ -407,6 +415,9 @@
       // DOM
       // ---------------------------------------------------------
       const introInstrEl = document.getElementById("introInstr");
+
+      const introBannerEl = document.getElementById("introBanner");
+      const introDismissBtn = document.getElementById("introDismiss");
 
       const card = document.getElementById("card");
       const bar = document.getElementById("bar");
@@ -442,9 +453,20 @@
 
       const bg = document.getElementById("bg");
 
-      // markers
       const markers = [];
       for (let i = 0; i < 13; i++) markers.push(document.getElementById("marker" + i));
+
+      // ---------------------------------------------------------
+      // Fancy intro banner helpers
+      // ---------------------------------------------------------
+      function hideIntroBanner() {
+        if (introBannerEl) introBannerEl.classList.add("hidden");
+        document.body.classList.remove("has-intro-banner");
+      }
+
+      if (introDismissBtn) {
+        introDismissBtn.onclick = () => hideIntroBanner();
+      }
 
       // ---------------------------------------------------------
       // Helpers
@@ -555,9 +577,7 @@
       function toggleRelax() { if (relax.running) stopRelax(); else startRelax(); }
 
       // ---------------------------------------------------------
-      // Render: January (now Target 1)
-      // Tabs: Questions | Relax | Why
-      // Intro screen before questions
+      // Render: January (Target 1)
       // ---------------------------------------------------------
       function renderJanuary() {
         tabA.textContent = "Questions";
@@ -641,8 +661,7 @@
       }
 
       // ---------------------------------------------------------
-      // Render: Landing (now Target 0)
-      // Tabs: Welcome | Video | Why
+      // Render: Landing (Target 0)
       // ---------------------------------------------------------
       function renderLanding() {
         tabA.textContent = "Welcome";
@@ -691,8 +710,6 @@
 
       // ---------------------------------------------------------
       // Render: Month Targets (2..12)
-      // Tabs: Questions | Practice | Why
-      // Intro screen before questions
       // ---------------------------------------------------------
       function renderMonth(targetIndex) {
         const m = months[targetIndex - 2];
@@ -785,14 +802,12 @@
       }
 
       function render() {
-        // TARGET 0 = Landing
         if (activeTarget === 0) {
           setTabsActive(mode === "land_welcome", mode === "land_video", mode === "land_why", false);
           renderLanding();
           return;
         }
 
-        // TARGET 1 = January
         if (activeTarget === 1) {
           setTabsActive(mode === "t0_questions", mode === "t0_relax", mode === "t0_why", false);
           renderJanuary();
@@ -811,6 +826,7 @@
         if (now - lastFoundAt[targetIndex] < 900) return;
         lastFoundAt[targetIndex] = now;
 
+        hideIntroBanner();
         showUI();
         if (activeTarget === targetIndex) return;
 
@@ -871,7 +887,6 @@
       nextBottomBtn.onclick = () => {
         showUI();
 
-        // January is now target 1
         if (activeTarget === 1 && mode === "t0_questions") {
           if (qIndex === -1) qIndex = 0;
           else qIndex = (qIndex + 1) % T0_questionCards.length;
@@ -891,7 +906,6 @@
       breathTapBtn.onclick = () => {
         showUI();
 
-        // January is now target 1
         if (activeTarget === 1 && mode === "t0_relax") {
           toggleRelax();
           return;
@@ -922,16 +936,21 @@
       };
 
       // ---------------------------------------------------------
-      // Init
+      // Init (start clean, wait for a target)
       // ---------------------------------------------------------
+      document.body.classList.add("has-intro-banner");
+
       updateSoundButton();
 
-      // demo init: start on Landing (target 0)
-      activeTarget = 0;
+      activeTarget = null;
       mode = "land_welcome";
       qIndex = -1;
-      showUI();
-      render();
+
+      introInstrEl.textContent =
+        "Welcome to ReflectBook AR. Scan the symbols in your notebook to begin.";
+
+      hideUI();
+      // Do NOT call render() here. We only render after a target is found.
     </script>
   </body>
 </html>
