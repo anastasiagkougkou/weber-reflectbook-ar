@@ -1,9 +1,15 @@
 body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #000; }
 a-scene { width: 100vw; height: 100vh; }
 
-/* Hide the top pill while the intro banner is visible */
-body.has-intro-banner header.intro {
-  display: none;
+/* =========================
+   Theme variables (set by JS)
+   ========================= */
+:root {
+  --t1: rgba(255,179,198,0.22);
+  --t2: rgba(233,221,255,0.35);
+  --t3: rgba(170,236,255,0.22);
+  --accent: rgba(240,230,255,0.75);
+  --barTint: rgba(255,255,255,0.14);
 }
 
 .intro { position: fixed; top: 12px; left: 12px; right: 12px; z-index: 8; color: white; pointer-events: none; }
@@ -13,44 +19,59 @@ body.has-intro-banner header.intro {
 .intro-title { font-size: 0.92rem; letter-spacing: 0.2px; }
 .intro-instr { font-size: 0.82rem; opacity: 0.9; }
 
-/* Fancy intro banner */
+/* =========================
+   Intro banner
+   ========================= */
 .intro-banner {
   position: fixed;
   inset: 0;
+  z-index: 9;
   display: grid;
   place-items: center;
-  padding: 20px;
-  z-index: 9999;
-  background: radial-gradient(1200px 600px at 50% 20%, rgba(255,255,255,0.10), rgba(0,0,0,0.35));
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  padding: 18px;
+  background: rgba(0,0,0,0.42);
+  backdrop-filter: blur(10px);
+  transition: opacity 220ms ease, transform 220ms ease;
 }
-
-.intro-banner.hidden {
-  display: none;
+.intro-banner.hide {
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
 }
-
 .intro-banner-card {
-  width: min(420px, 92vw);
-  border-radius: 20px;
-  padding: 18px 16px;
-  background: rgba(255,255,255,0.12);
-  border: 1px solid rgba(255,255,255,0.18);
-  box-shadow: 0 18px 60px rgba(0,0,0,0.35);
-  color: #fff;
+  width: min(560px, calc(100vw - 28px));
+  border-radius: 26px;
+  padding: 18px 18px 16px 18px;
+  background: rgba(255,255,255,0.92);
+  color: #2f2141;
+  box-shadow: 0 24px 65px rgba(0,0,0,0.40);
+  position: relative;
+  overflow: hidden;
 }
+.intro-banner-card::before {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background:
+    radial-gradient(circle at 20% 20%, var(--t1), transparent 40%),
+    radial-gradient(circle at 80% 30%, var(--t2), transparent 45%),
+    radial-gradient(circle at 50% 80%, var(--t3), transparent 50%);
+  filter: blur(18px);
+  animation: floatGlow 8s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+.intro-banner-card > * { position: relative; z-index: 1; }
 
 .intro-banner-title {
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: 0.2px;
+  font-weight: 900;
+  font-size: 1.25rem;
+  letter-spacing: 0.3px;
   margin-bottom: 6px;
 }
-
 .intro-banner-sub {
-  font-size: 14px;
+  font-size: 0.95rem;
+  opacity: 0.9;
   line-height: 1.35;
-  opacity: 0.95;
   margin-bottom: 14px;
 }
 
@@ -59,32 +80,36 @@ body.has-intro-banner header.intro {
   gap: 8px;
   margin-bottom: 14px;
 }
-
 .intro-banner-steps .step {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-size: 13px;
-  opacity: 0.95;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(255,255,255,0.65);
+  border: 1px solid rgba(47,33,65,0.10);
 }
-
 .intro-banner-steps .dot {
   width: 10px;
   height: 10px;
-  border-radius: 50%;
-  background: rgba(255,255,255,0.85);
-  box-shadow: 0 0 0 4px rgba(255,255,255,0.10);
+  border-radius: 999px;
+  background: rgba(47,33,65,0.55);
 }
 
 .intro-banner-btn {
   width: 100%;
-  border: 0;
-  border-radius: 14px;
-  padding: 10px 12px;
-  font-weight: 700;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: none;
   cursor: pointer;
+  font-weight: 800;
+  background: var(--accent);
+  color: #2f2141;
 }
 
+/* =========================
+   Card
+   ========================= */
 .card {
   position: fixed; inset: 0; margin: auto; z-index: 10;
   width: min(560px, calc(100vw - 24px));
@@ -99,10 +124,12 @@ body.has-intro-banner header.intro {
 .card::before {
   content: ""; position: absolute; inset: -40%;
   background:
-    radial-gradient(circle at 20% 20%, rgba(255,179,198,0.22), transparent 40%),
-    radial-gradient(circle at 80% 30%, rgba(233,221,255,0.35), transparent 45%),
-    radial-gradient(circle at 50% 80%, rgba(255,255,255,0.35), transparent 50%);
-  filter: blur(18px); animation: floatGlow 8s ease-in-out infinite alternate; pointer-events: none;
+    radial-gradient(circle at 20% 20%, var(--t1), transparent 40%),
+    radial-gradient(circle at 80% 30%, var(--t2), transparent 45%),
+    radial-gradient(circle at 50% 80%, var(--t3), transparent 50%);
+  filter: blur(18px);
+  animation: floatGlow 8s ease-in-out infinite alternate;
+  pointer-events: none;
 }
 @keyframes floatGlow { from { transform: translate3d(-10px,-8px,0) scale(1.02);} to { transform: translate3d(12px,10px,0) scale(1.07);} }
 .card > * { position: relative; z-index: 1; }
@@ -111,14 +138,14 @@ body.has-intro-banner header.intro {
 
 .segmented { display: inline-flex; border: 1px solid rgba(47,33,65,0.18); border-radius: 999px; overflow: hidden; }
 .seg { padding: 7px 10px; border: none; background: transparent; cursor: pointer; font-size: 0.88rem; }
-.seg.active { background: #f0e6ff; }
+.seg.active { background: var(--accent); }
 
 .count { font-size: 0.78rem; opacity: 0.7; }
 
 .tag-row { margin-bottom: 12px; }
 .tag-wrap { display: inline-flex; align-items: center; gap: 10px; }
 .tag-emoji { font-size: 1.05rem; }
-.tag { display: inline-block; padding: 6px 10px; border-radius: 999px; background: #f0e6ff; font-size: 0.78rem; }
+.tag { display: inline-block; padding: 6px 10px; border-radius: 999px; background: var(--accent); font-size: 0.78rem; }
 
 .question {
   margin: 0; font-weight: 750; font-size: 1.08rem; line-height: 1.45; min-height: 2.8em;
@@ -208,11 +235,24 @@ body.has-intro-banner header.intro {
 
 .bar {
   position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 10;
-  background: rgba(0,0,0,0.45); border-radius: 999px; padding: 10px;
+  background: rgba(0,0,0,0.45);
+  border-radius: 999px; padding: 10px;
   display: flex; justify-content: center; gap: 10px; backdrop-filter: blur(10px);
   opacity: 0; transform: translateY(18px); pointer-events: none; transition: opacity 0.25s ease, transform 0.25s ease;
+  box-shadow: 0 18px 45px rgba(0,0,0,0.25);
 }
 .bar.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+/* subtle theme tint on bar (optional but nice) */
+.bar::before {
+  content: "";
+  position: absolute;
+  inset: -60%;
+  background: radial-gradient(circle at 50% 40%, var(--barTint), transparent 55%);
+  filter: blur(18px);
+  pointer-events: none;
+}
+.bar > * { position: relative; z-index: 1; }
 
 .btn { padding: 8px 14px; border-radius: 999px; border: none; background: rgba(255,255,255,0.92); color: #2f2141; cursor: pointer; font-size: 0.95rem; }
 .btn.ghost { background: transparent; border: 1px solid rgba(255,255,255,0.35); color: white; }

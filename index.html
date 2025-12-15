@@ -8,7 +8,7 @@
     <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.2/dist/mindar-image-aframe.prod.js"></script>
 
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="./styles.css" />
   </head>
 
   <body>
@@ -93,7 +93,7 @@
 
       <div id="videoWrap" class="video-wrap" style="display:none;">
         <video id="goalVideo" class="video" controls playsinline preload="metadata">
-          <source src="/media/clip.mp4" type="video/mp4" />
+          <source src="./media/clip.mp4" type="video/mp4" />
         </video>
         <div class="video-hint">If it does not play, try Safari on iPhone and tap play.</div>
       </div>
@@ -108,33 +108,14 @@
     </footer>
 
     <a-scene
-      mindar-image="imageTargetSrc: /targets.mind; uiScanning: false; uiLoading: false"
+      mindar-image="imageTargetSrc: ./targets.mind; uiScanning: false; uiLoading: false"
       vr-mode-ui="enabled: false"
       device-orientation-permission-ui="enabled: true"
     >
       <!-- 13 Targets: 0..12 -->
-      <!-- IMPORTANT: targetIndex 0 = Landing, targetIndex 1 = January, 2..12 = Feb..Dec -->
-      <a-entity id="marker0" mindar-image-target="targetIndex: 0">
-        <a-sphere
-          position="0 0.2 0"
-          radius="0.08"
-          color="#ffb3c6"
-          animation="property: position; to: 0.08 0.34 0; dir: alternate; loop: true; dur: 1400; easing: easeInOutSine"
-          animation__sway="property: rotation; to: 10 25 0; dir: alternate; loop: true; dur: 1200; easing: easeInOutSine"
-          animation__pulse="property: scale; to: 1.12 1.18 1.12; dir: alternate; loop: true; dur: 900; easing: easeInOutQuad"
-        ></a-sphere>
-      </a-entity>
-
-      <a-entity id="marker1" mindar-image-target="targetIndex: 1">
-        <a-sphere
-          position="0 0.2 0"
-          radius="0.08"
-          color="#b8f2ff"
-          animation="property: position; to: 0.08 0.34 0; dir: alternate; loop: true; dur: 1400; easing: easeInOutSine"
-          animation__sway="property: rotation; to: 10 25 0; dir: alternate; loop: true; dur: 1200; easing: easeInOutSine"
-          animation__pulse="property: scale; to: 1.12 1.18 1.12; dir: alternate; loop: true; dur: 900; easing: easeInOutQuad"
-        ></a-sphere>
-      </a-entity>
+      <!-- targetIndex 0 = Landing, targetIndex 1 = January, 2..12 = Feb..Dec -->
+      <a-entity id="marker0" mindar-image-target="targetIndex: 0"></a-entity>
+      <a-entity id="marker1" mindar-image-target="targetIndex: 1"></a-entity>
 
       <a-entity id="marker2"  mindar-image-target="targetIndex: 2"></a-entity>
       <a-entity id="marker3"  mindar-image-target="targetIndex: 3"></a-entity>
@@ -151,9 +132,63 @@
       <a-camera></a-camera>
     </a-scene>
 
-    <audio id="bg" src="/audio/ambient.mp3" loop></audio>
+    <audio id="bg" src="./audio/ambient.mp3" loop></audio>
 
     <script>
+      // ---------------------------------------------------------
+      // THEMES (13 targets: 0..12)
+      // ---------------------------------------------------------
+      function applyThemeForTarget(t) {
+        const themes = [
+          // 0 Landing
+          { t1: "rgba(255,214,165,0.30)", t2: "rgba(255,239,200,0.42)", t3: "rgba(255,179,198,0.22)", accent: "rgba(255,239,200,0.75)", bar: "rgba(255,214,165,0.22)" },
+
+          // 1 January
+          { t1: "rgba(184,242,255,0.30)", t2: "rgba(233,221,255,0.40)", t3: "rgba(255,255,255,0.22)", accent: "rgba(233,221,255,0.72)", bar: "rgba(170,236,255,0.20)" },
+
+          // 2 February
+          { t1: "rgba(200,255,225,0.26)", t2: "rgba(170,236,255,0.34)", t3: "rgba(233,221,255,0.22)", accent: "rgba(170,236,255,0.60)", bar: "rgba(200,255,225,0.18)" },
+
+          // 3 March
+          { t1: "rgba(255,200,230,0.28)", t2: "rgba(233,221,255,0.42)", t3: "rgba(255,255,255,0.18)", accent: "rgba(240,230,255,0.75)", bar: "rgba(255,179,198,0.18)" },
+
+          // 4 April
+          { t1: "rgba(170,236,255,0.30)", t2: "rgba(200,255,225,0.32)", t3: "rgba(255,255,255,0.18)", accent: "rgba(200,255,225,0.65)", bar: "rgba(170,236,255,0.18)" },
+
+          // 5 May
+          { t1: "rgba(200,255,225,0.28)", t2: "rgba(233,221,255,0.36)", t3: "rgba(255,255,255,0.18)", accent: "rgba(200,255,225,0.65)", bar: "rgba(233,221,255,0.18)" },
+
+          // 6 June
+          { t1: "rgba(255,239,200,0.28)", t2: "rgba(170,236,255,0.30)", t3: "rgba(233,221,255,0.18)", accent: "rgba(255,239,200,0.70)", bar: "rgba(255,239,200,0.18)" },
+
+          // 7 July
+          { t1: "rgba(255,214,165,0.30)", t2: "rgba(255,179,198,0.28)", t3: "rgba(255,255,255,0.18)", accent: "rgba(255,214,165,0.72)", bar: "rgba(255,179,198,0.18)" },
+
+          // 8 August
+          { t1: "rgba(170,236,255,0.32)", t2: "rgba(184,242,255,0.34)", t3: "rgba(233,221,255,0.18)", accent: "rgba(184,242,255,0.68)", bar: "rgba(184,242,255,0.18)" },
+
+          // 9 September
+          { t1: "rgba(233,221,255,0.40)", t2: "rgba(200,255,225,0.26)", t3: "rgba(255,255,255,0.18)", accent: "rgba(233,221,255,0.75)", bar: "rgba(233,221,255,0.18)" },
+
+          // 10 October
+          { t1: "rgba(255,214,165,0.30)", t2: "rgba(233,221,255,0.34)", t3: "rgba(255,179,198,0.18)", accent: "rgba(255,214,165,0.70)", bar: "rgba(255,214,165,0.18)" },
+
+          // 11 November
+          { t1: "rgba(255,255,255,0.24)", t2: "rgba(233,221,255,0.40)", t3: "rgba(170,236,255,0.18)", accent: "rgba(255,255,255,0.65)", bar: "rgba(255,255,255,0.14)" },
+
+          // 12 December
+          { t1: "rgba(233,221,255,0.42)", t2: "rgba(170,236,255,0.28)", t3: "rgba(255,255,255,0.16)", accent: "rgba(233,221,255,0.75)", bar: "rgba(233,221,255,0.18)" }
+        ];
+
+        const th = themes[t] || themes[0];
+
+        document.documentElement.style.setProperty("--t1", th.t1);
+        document.documentElement.style.setProperty("--t2", th.t2);
+        document.documentElement.style.setProperty("--t3", th.t3);
+        document.documentElement.style.setProperty("--accent", th.accent);
+        document.documentElement.style.setProperty("--barTint", th.bar);
+      }
+
       // ---------------------------------------------------------
       // JANUARY (TARGET 1)
       // ---------------------------------------------------------
@@ -167,7 +202,7 @@
       ];
 
       const T0_guideText =
-        "Why do we reflect?\n\nWriting helps organize thoughts and reduce mental clutter. Expressive writing is linked to reduced stress and improved emotional processing over time. (Pennebaker, 1997; Frattaroli, 2006; Klein & Boals, 2001)\n\nWhy Relax helps\n\nSlow breathing can support the body’s calming response and reduce stress arousal. (Jerath et al., 2006; Lehrer & Gevirtz, 2014)\n\nIf writing feels difficult today, try Relax first — then answer one question in your journal.";
+        "Why do we reflect?\n\nWriting helps organize thoughts and reduce mental clutter. Expressive writing is linked to reduced stress and improved emotional processing over time. (Pennebaker, 1997; Frattaroli, 2006; Klein & Boals, 2001)\n\nWhy Relax helps\n\nSlow breathing can support the body’s calming response and reduce stress arousal. (Jerath et al., 2006; Lehrer & Gevirtz, 2014)\n\nIf writing feels difficult today, try Relax first, then answer one question in your journal.";
 
       // ---------------------------------------------------------
       // LANDING (TARGET 0)
@@ -182,7 +217,7 @@
       };
 
       // ---------------------------------------------------------
-      // MONTHS (2..12)
+      // MONTH TARGETS (2..12)
       // ---------------------------------------------------------
       const months = [
         {
@@ -207,7 +242,7 @@
         {
           name: "March",
           intro:
-            "March\n\nThis month is confidence and courage.\nConfidence grows from evidence — small wins you can point to.\n\nTap Next to begin.",
+            "March\n\nThis month is confidence and courage.\nConfidence grows from evidence, small wins you can point to.\n\nTap Next to begin.",
           theme: { cat: "Confidence", emoji: "💪" },
           cards: [
             { cat: "Confidence", emoji: "💪", q: "What did you do recently that you are underestimating?", why: "Noticing wins strengthens self-efficacy.", starter: "Write in your journal: “I’m underestimating…”" },
@@ -218,7 +253,7 @@
             type: "book",
             title: "Book or quote anchor",
             text:
-              "Pick one line (quote/lyric) to carry this month.\n\nWrite it in your journal.\nThen write: “If I believed this, I would…”\nOptional: Atomic Habits (James Clear) — 1 small chapter."
+              "Pick one line (quote/lyric) to carry this month.\n\nWrite it in your journal.\nThen write: “If I believed this, I would…”\nOptional: Atomic Habits (James Clear), 1 small chapter."
           },
           why:
             "Why confidence grows from reflection\n\nSelf-efficacy strengthens when you record evidence of progress. (Bandura, 1997)\nApproach-based steps reduce avoidance patterns. (Exposure principles; Craske et al., 2014)"
@@ -294,7 +329,7 @@
             type: "book",
             title: "Joy list (tiny)",
             text:
-              "In your journal, list 10 tiny joys.\nCircle one and do it today.\nOptional: The Happiness Advantage (Shawn Achor) — 1 idea."
+              "In your journal, list 10 tiny joys.\nCircle one and do it today.\nOptional: The Happiness Advantage (Shawn Achor), 1 idea."
           },
           why:
             "Why joy helps\n\nPositive emotions can broaden attention and build coping resources. (Fredrickson, 2001)\nSocial connection is linked to better health outcomes. (Holt-Lunstad et al., 2010)"
@@ -302,7 +337,7 @@
         {
           name: "August",
           intro:
-            "August\n\nThis month is recharge.\nRest is recovery — not failure.\n\nTap Next to begin.",
+            "August\n\nThis month is recharge.\nRest is recovery, not failure.\n\nTap Next to begin.",
           theme: { cat: "Recharge", emoji: "🌊" },
           cards: [
             { cat: "Recharge", emoji: "🌊", q: "Where do you feel tired, mentally or physically?", why: "Naming fatigue helps you respond instead of push.", starter: "Write in your journal: “I feel tired in…”" },
@@ -332,7 +367,7 @@
             type: "plan",
             title: "If–Then plan",
             text:
-              "In your journal, write:\nIf ____ happens,\nThen I will ____.\n\nKeep it small.\nOptional: Tiny Habits (BJ Fogg) — 1 technique."
+              "In your journal, write:\nIf ____ happens,\nThen I will ____.\n\nKeep it small.\nOptional: Tiny Habits (BJ Fogg), 1 technique."
           },
           why:
             "Why September structure works\n\nImplementation intentions increase goal completion by linking cues to actions. (Gollwitzer, 1999)\nReducing friction supports habit formation. (Fogg, 2019)"
@@ -370,7 +405,7 @@
             type: "book",
             title: "One message draft",
             text:
-              "In your journal, draft a short thank-you message.\nYou do not have to send it.\n\nOptional: send it if it feels safe.\nOptional: Thanks! (Robert Emmons) — 1 idea."
+              "In your journal, draft a short thank-you message.\nYou do not have to send it.\n\nOptional: send it if it feels safe.\nOptional: Thanks! (Robert Emmons), 1 idea."
           },
           why:
             "Why gratitude supports mental health\n\nGratitude practices are linked to improved well-being in studies. (Emmons & McCullough, 2003)\nGratitude can strengthen social bonds. (Algoe, 2012)"
@@ -457,22 +492,16 @@
       for (let i = 0; i < 13; i++) markers.push(document.getElementById("marker" + i));
 
       // ---------------------------------------------------------
-      // Fancy intro banner helpers
-      // ---------------------------------------------------------
-      function hideIntroBanner() {
-        if (introBannerEl) introBannerEl.classList.add("hidden");
-        document.body.classList.remove("has-intro-banner");
-      }
-
-      if (introDismissBtn) {
-        introDismissBtn.onclick = () => hideIntroBanner();
-      }
-
-      // ---------------------------------------------------------
       // Helpers
       // ---------------------------------------------------------
       function showUI() { card.classList.add("show"); bar.classList.add("show"); }
       function hideUI() { card.classList.remove("show"); bar.classList.remove("show"); }
+
+      function hideIntroBanner() {
+        if (!introBannerEl) return;
+        introBannerEl.classList.add("hide");
+        setTimeout(() => { introBannerEl.style.display = "none"; }, 220);
+      }
 
       function fadeSet(el, text) {
         el.classList.add("fade-out");
@@ -489,7 +518,7 @@
       }
 
       function updateSoundButton() {
-        soundBtn.textContent = soundOn ? "Sound: Off" : "Sound: On";
+        soundBtn.textContent = soundOn ? "Sound: On" : "Sound: Off";
       }
 
       function setNextEnabled(enabled) {
@@ -827,11 +856,12 @@
         lastFoundAt[targetIndex] = now;
 
         hideIntroBanner();
+        applyThemeForTarget(targetIndex);
+
         showUI();
         if (activeTarget === targetIndex) return;
 
         activeTarget = targetIndex;
-
         qIndex = -1;
         stopRelax();
         stopVideo();
@@ -859,6 +889,8 @@
       // ---------------------------------------------------------
       // Interactions
       // ---------------------------------------------------------
+      introDismissBtn.onclick = () => hideIntroBanner();
+
       tabA.onclick = () => {
         showUI();
         if (activeTarget === 1) mode = "t0_questions";
@@ -938,7 +970,7 @@
       // ---------------------------------------------------------
       // Init (start clean, wait for a target)
       // ---------------------------------------------------------
-      document.body.classList.add("has-intro-banner");
+      applyThemeForTarget(0);
 
       updateSoundButton();
 
